@@ -119,7 +119,7 @@ create or replace function public.ensure_match_player_checked_in()
 returns trigger
 language plpgsql
 set search_path = public
-as $$
+as $function$
 begin
   if not exists (
     select 1 from public.event_attendance a
@@ -147,7 +147,7 @@ returns uuid
 language plpgsql
 security invoker
 set search_path = public
-as $$
+as $function$
 declare
   v_plan_id uuid;
   v_match jsonb;
