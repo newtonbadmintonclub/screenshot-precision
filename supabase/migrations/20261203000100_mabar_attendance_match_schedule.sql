@@ -1,4 +1,7 @@
 -- Attendance-gated mabar matchmaking and persistent match schedules.
+alter table public.bookings
+  add constraint bookings_id_event_id_key unique (id, event_id);
+
 create table if not exists public.event_attendance (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.events(id) on delete cascade,
@@ -92,6 +95,26 @@ create policy "Admins manage event match players"
   using (has_role((select auth.uid()), 'admin'::app_role))
   with check (has_role((select auth.uid()), 'admin'::app_role));
 
+create or replace function public.prevent_uncheckin_with_match_assignment()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+begin
+  if exists (
+    select 1 from public.event_match_players mp
+    where mp.booking_id = old.booking_id and mp.event_id = old.event_id
+  ) then
+    raise exception 'Check-in tidak dapat dibatalkan karena pemain sudah masuk ke jadwal pertandingan.';
+  end if;
+  return old;
+end;
+$;
+
+create trigger event_attendance_prevent_uncheckin
+before delete on public.event_attendance
+for each row execute function public.prevent_uncheckin_with_match_assignment();
+
 create or replace function public.ensure_match_player_checked_in()
 returns trigger
 language plpgsql
@@ -161,7 +184,7 @@ begin
       v_position := 0;
       for v_player_id in
         select value::uuid
-        from jsonb_array_elements_text(coalesce(v_match->case when v_team = 'A' then 'team_a' else 'team_b' end, '[]'::jsonb))
+        from jsonb_array_elements_text(coalesce(v_match -> (case when v_team = 'A' then 'team_a' else 'team_b' end), '[]'::jsonb))
       loop
         v_position := v_position + 1;
         if v_position > 2 then raise exception 'Setiap regu maksimal terdiri dari dua pemain.'; end if;
