@@ -25,6 +25,8 @@ export function SiteFooter() {
             <li><Link to="/komunitas" className="hover:text-on-dark">Tentang Komunitas</Link></li>
             <li><Link to="/brand-kit" className="hover:text-on-dark">Brand Kit</Link></li>
             <li><Link to="/tiket" className="hover:text-on-dark">Tiket Saya</Link></li>
+            <li><Link to="/privacy-policy" className="hover:text-on-dark">Kebijakan Privasi</Link></li>
+            <li><Link to="/terms-of-service" className="hover:text-on-dark">Syarat & Ketentuan</Link></li>
           </ul>
         </div>
         <div>
