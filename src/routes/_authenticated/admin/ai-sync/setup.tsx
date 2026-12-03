@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/lib/newton-client";
 
-export const Route = createFileRoute("/_authenticated/admin/ai-sync/setup")({ component: AiSyncSetupPage, head:()=>({meta:[{title:"AI Sync Setup — Newton BC"},{name:"robots",content:"noindex"}]}) });
+export const Route = createFileRoute("/_authenticated/admin/ai-sync/setup")({ component: AiSyncSetupPage, head:()=>({meta:[{title:"AI Sync Setup — Newton BC"},{name:"description",content:"Pengaturan asisten AI dan integrasi Newton Badminton Club."},{property:"og:title",content:"AI Sync Setup — Newton BC"},{property:"og:description",content:"Pengaturan asisten AI dan integrasi Newton Badminton Club."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"},{name:"robots",content:"noindex"}]}) });
 type Agent={id:string;name:string;model:string;system_prompt:string;welcome_message:string;is_active:boolean;temperature:number;max_output_tokens:number};
 const defaults:Agent={id:"",name:"Newton Assistant",model:"gemini-2.5-flash",system_prompt:"Kamu adalah asisten resmi Newton Badminton Club Malang. Jawab dalam Bahasa Indonesia dengan ramah, akurat, dan ringkas. Jangan mengarang jadwal, harga, ketersediaan, status pembayaran, atau data member. Jika data tidak tersedia, arahkan ke Admin.",welcome_message:"Halo! Selamat datang di Newton Badminton Club. Ada yang bisa saya bantu?",is_active:false,temperature:0.2,max_output_tokens:700};
 function AiSyncSetupPage(){

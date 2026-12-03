@@ -7,7 +7,7 @@ import { supabase } from "@/lib/newton-client";
 import { AiSyncPanel } from "@/components/admin/AiSyncPanel";
 
 export const Route = createFileRoute("/_authenticated/admin/ai-sync/")({
- head:()=>({meta:[{title:"AI Agent & Omnichannel Sync — Newton BC"},{name:"robots",content:"noindex"}]}),
+ head:()=>({meta:[{title:"AI Agent & Omnichannel Sync — Newton BC"},{name:"description",content:"Kelola sinkronisasi kanal dan otomatisasi Newton Badminton Club."},{property:"og:title",content:"AI Agent & Omnichannel Sync — Newton BC"},{property:"og:description",content:"Kelola sinkronisasi kanal dan otomatisasi Newton Badminton Club."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"},{name:"robots",content:"noindex"}]}),
  component:AiSyncPage,
 });
 function AiSyncPage(){

@@ -139,7 +139,86 @@ type AiIntegrationStatusRow = {
   updated_at: string;
 };
 
+// These additions mirror the saved finance, asset and loan migrations.
+type FinanceExpenseRow = {
+  id: string; expense_date: string; category: string; description: string;
+  amount: number; vendor: string; payment_method: string; reference: string;
+  notes: string; created_by: string | null; created_at: string; updated_at: string;
+};
+type FixedAssetRow = {
+  id: string; asset_code: string; name: string; category: string; description: string;
+  serial_number: string | null; purchase_date: string; purchase_cost: number;
+  salvage_value: number; useful_life_months: number; depreciation_method: string;
+  warranty_expires_at: string | null; location: string; condition_status: string;
+  status: string; inventory_item_id: string | null; supplier_id: string | null;
+  notes: string; created_by: string | null; created_at: string; updated_at: string;
+  disposal_date: string | null; disposal_method: string | null; disposal_value: number;
+  disposal_reason: string; disposed_by: string | null;
+};
+type MaintenanceRow = {
+  id: string; asset_id: string; maintenance_date: string; maintenance_type: string;
+  description: string; cost: number; performed_by: string;
+  next_maintenance_date: string | null; created_by: string | null; created_at: string;
+};
+type PurchaseRow = {
+  id: string; purchase_code: string; supplier_id: string | null; purchased_at: string;
+  total_amount: number; notes: string; actor_id: string; created_at: string;
+};
+type SupplierRow = {
+  id: string; name: string; contact_person: string; phone: string; email: string;
+  address: string; notes: string; is_active: boolean; created_at: string; updated_at: string;
+};
+type PurchaseItemRow = {
+  id: string; purchase_id: string; item_id: string; quantity: number;
+  unit_cost: number; line_total: number | null;
+};
+type LoanRow = {
+  id: string; loan_code: string; borrower_name: string; borrower_type: string;
+  borrower_contact: string; purpose: string; borrowed_at: string; due_at: string | null;
+  status: string; notes: string; actor_id: string; created_at: string; updated_at: string;
+};
+type LoanItemRow = {
+  id: string; loan_id: string; item_id: string; quantity_borrowed: number;
+  quantity_returned: number; condition_on_return: string | null;
+  return_notes: string; created_at: string;
+};
+type OrderPaymentRow = {
+  paid_at: string | null; paid_method: string | null;
+  payment_reference: string; paid_by: string | null;
+};
+type WithDefaults<Row, Required extends keyof Row> = Partial<Row> & Pick<Row, Required>;
+type ForeignKey<Name extends string, Column extends string, Target extends string> = {
+  foreignKeyName: Name;
+  columns: [Column];
+  isOneToOne: false;
+  referencedRelation: Target;
+  referencedColumns: ["id"];
+};
+
 type NewtonTables = {
+  finance_expenses: Table<FinanceExpenseRow, WithDefaults<FinanceExpenseRow, "category" | "description" | "amount">, Partial<FinanceExpenseRow>>;
+  fixed_assets: Table<FixedAssetRow, WithDefaults<FixedAssetRow, "asset_code" | "name">, Partial<FixedAssetRow>>;
+  fixed_asset_maintenance: Omit<Table<MaintenanceRow, WithDefaults<MaintenanceRow, "asset_id" | "description">, Partial<MaintenanceRow>>, "Relationships"> & {
+    Relationships: [ForeignKey<"fixed_asset_maintenance_asset_id_fkey", "asset_id", "fixed_assets">];
+  };
+  inventory_suppliers: Table<SupplierRow, WithDefaults<SupplierRow, "name">, Partial<SupplierRow>>;
+  inventory_purchases: Omit<Table<PurchaseRow, WithDefaults<PurchaseRow, "purchase_code" | "actor_id">, Partial<PurchaseRow>>, "Relationships"> & {
+    Relationships: [ForeignKey<"inventory_purchases_supplier_id_fkey", "supplier_id", "inventory_suppliers">];
+  };
+  inventory_purchase_items: Omit<Table<PurchaseItemRow, WithDefaults<Omit<PurchaseItemRow, "line_total">, "purchase_id" | "item_id" | "quantity">, Partial<Omit<PurchaseItemRow, "line_total">>>, "Relationships"> & {
+    Relationships: [
+      ForeignKey<"inventory_purchase_items_purchase_id_fkey", "purchase_id", "inventory_purchases">,
+      ForeignKey<"inventory_purchase_items_item_id_fkey", "item_id", "inventory_items">,
+    ];
+  };
+  inventory_loans: Table<LoanRow, WithDefaults<LoanRow, "loan_code" | "borrower_name" | "actor_id">, Partial<LoanRow>>;
+  inventory_loan_items: Omit<Table<LoanItemRow, WithDefaults<LoanItemRow, "loan_id" | "item_id" | "quantity_borrowed">, Partial<LoanItemRow>>, "Relationships"> & {
+    Relationships: [
+      ForeignKey<"inventory_loan_items_loan_id_fkey", "loan_id", "inventory_loans">,
+      ForeignKey<"inventory_loan_items_item_id_fkey", "item_id", "inventory_items">,
+    ];
+  };
+  orders: Table<OrderPaymentRow, Partial<OrderPaymentRow>, Partial<OrderPaymentRow>>;
   inventory_items: Table<
     InventoryItemRow,
     {
@@ -252,6 +331,29 @@ type NewtonTables = {
 };
 
 type NewtonFunctions = {
+  inventory_receive_purchase: {
+    Args: {
+      p_supplier_id: string | null; p_items: Array<{ item_id: string; quantity: number; unit_cost: number }>;
+      p_purchased_at?: string; p_notes?: string;
+    };
+    Returns: PurchaseRow;
+  };
+  admin_record_order_payment: {
+    Args: { _order_id: string; _paid_method: string; _payment_reference?: string };
+    Returns: Database["public"]["Tables"]["orders"]["Row"] & OrderPaymentRow;
+  };
+  inventory_create_loan: {
+    Args: {
+      p_borrower_name: string; p_borrower_type: string; p_borrower_contact: string;
+      p_purpose: string; p_due_at: string | null; p_notes: string;
+      p_items: Array<{ item_id: string; quantity: number }>;
+    };
+    Returns: LoanRow;
+  };
+  inventory_return_loan_item: {
+    Args: { p_loan_item_id: string; p_quantity: number; p_condition: string; p_notes?: string };
+    Returns: LoanItemRow;
+  };
   accept_waitlist_offer: {
     Args: { _booking_id: string; _payment_method: string };
     Returns: unknown;

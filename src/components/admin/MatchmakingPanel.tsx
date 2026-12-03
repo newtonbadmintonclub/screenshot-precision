@@ -22,7 +22,11 @@ function shuffle<T>(items: T[]) {
   const result = [...items];
   for (let index = result.length - 1; index > 0; index -= 1) {
     const swap = Math.floor(Math.random() * (index + 1));
-    [result[index], result[swap]] = [result[swap], result[index]];
+    const current = result[index];
+    const replacement = result[swap];
+    if (current === undefined || replacement === undefined) continue;
+    result[index] = replacement;
+    result[swap] = current;
   }
   return result;
 }
@@ -38,11 +42,13 @@ function buildMatches(players: Player[], courts: string[], seed: number): { matc
   const usableCourts = courts.length ? courts : ["Lapangan 1"];
   for (let index = 0; index + 3 < randomized.length; index += 4) {
     const quartet = randomized.slice(index, index + 4);
-    const teamA = [quartet[0], quartet[3]];
-    const teamB = [quartet[1], quartet[2]];
+    const [first, second, third, fourth] = quartet;
+    if (!first || !second || !third || !fourth) continue;
+    const teamA = [first, fourth];
+    const teamB = [second, third];
     matches.push({
       id: `match-${seed}-${index / 4}`,
-      court: usableCourts[(index / 4) % usableCourts.length],
+      court: usableCourts[(index / 4) % usableCourts.length] ?? "Lapangan 1",
       players: quartet,
       teamA,
       teamB,
@@ -215,7 +221,7 @@ export function MatchmakingPanel() {
   );
 }
 
-function Metric({ label, value, icon }: { label: string; value?: number; icon: React.ReactNode }) {
+function Metric({ label, value, icon }: { label: string; value: number | undefined; icon: React.ReactNode }) {
   return <Card className="rounded-2xl border-slate-200 bg-white shadow-sm"><CardContent className="flex items-start justify-between p-4"><div><p className="text-xs font-semibold text-slate-600">{label}</p><p className="mt-1 font-display text-3xl font-extrabold text-[#142b4d]">{value === undefined ? "—" : value.toLocaleString("id-ID")}</p></div><span className="grid h-9 w-9 place-items-center rounded-xl bg-teal-50 text-teal-700">{icon}</span></CardContent></Card>;
 }
 function TeamColumn({ label, players, tint }: { label: string; players: Player[]; tint: "teal" | "orange" }) {

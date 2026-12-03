@@ -37,3 +37,4 @@ use the editor.
 - QRIS: `startQrisPayment` creates a Xendit QR (`src/lib/xendit.server.ts`); `/api/public/xendit-webhook` verifies `x-callback-token` and calls `confirm_qris_payment` with the service role.
 - Database is the club's own Supabase project, pinned in `src/lib/newton-db.ts`. Use `src/lib/newton-client.ts` (browser), `newton-auth.ts` + `newton-auth-attacher.ts` (signed-in server fns) and `newton-admin.server.ts` (secret `NEWTON_SUPABASE_SERVICE_ROLE_KEY`) — never the generated `src/integrations/supabase/*` clients, which the platform points at the old Lovable Cloud instance.
 - Club contacts, copy helpers and the optional transfer account live in `src/lib/brand.ts` — single source for contact data.
+- Keep the project-owned database schema in `src/lib/newton-schema.ts` aligned with club migrations; generated Cloud types describe a different database and must remain untouched.
