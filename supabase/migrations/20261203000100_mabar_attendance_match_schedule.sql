@@ -99,7 +99,7 @@ create or replace function public.prevent_uncheckin_with_match_assignment()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $function$
 begin
   if exists (
     select 1 from public.event_match_players mp
@@ -109,7 +109,7 @@ begin
   end if;
   return old;
 end;
-$;
+$function$;
 
 create trigger event_attendance_prevent_uncheckin
 before delete on public.event_attendance
@@ -131,7 +131,7 @@ begin
   end if;
   return new;
 end;
-$$;
+$function$;
 
 create trigger event_match_players_require_checkin
 before insert or update of event_id, booking_id
@@ -197,7 +197,7 @@ begin
 
   return v_plan_id;
 end;
-$$;
+$function$;
 
 revoke all on function public.admin_save_event_match_plan(uuid, jsonb, text) from public, anon;
 grant execute on function public.admin_save_event_match_plan(uuid, jsonb, text) to authenticated;
