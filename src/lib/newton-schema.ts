@@ -195,7 +195,27 @@ type ForeignKey<Name extends string, Column extends string, Target extends strin
   referencedColumns: ["id"];
 };
 
+
+type EventAttendanceRow = {
+  id: string; event_id: string; booking_id: string; status: string;
+  checked_in_at: string | null; checked_in_by: string | null; note: string;
+  created_at: string; updated_at: string;
+};
+type EventMatchPlanRow = { id: string; event_id: string; title: string; created_by: string | null; created_at: string };
+type EventMatchRow = {
+  id: string; plan_id: string; event_id: string; match_no: number; court: string;
+  scheduled_at: string | null; status: string; notes: string; created_at: string;
+};
+type EventMatchPlayerRow = {
+  id: string; match_id: string; event_id: string; booking_id: string;
+  team: string; position: number; created_at: string;
+};
+
 type NewtonTables = {
+  event_attendance: Table<EventAttendanceRow, WithDefaults<EventAttendanceRow, "event_id" | "booking_id">, Partial<EventAttendanceRow>>;
+  event_match_plans: Table<EventMatchPlanRow, WithDefaults<EventMatchPlanRow, "event_id">, Partial<EventMatchPlanRow>>;
+  event_matches: Table<EventMatchRow, WithDefaults<EventMatchRow, "plan_id" | "event_id" | "match_no" | "court">, Partial<EventMatchRow>>;
+  event_match_players: Table<EventMatchPlayerRow, WithDefaults<EventMatchPlayerRow, "match_id" | "event_id" | "booking_id" | "team" | "position">, Partial<EventMatchPlayerRow>>;
   finance_expenses: Table<FinanceExpenseRow, WithDefaults<FinanceExpenseRow, "category" | "description" | "amount">, Partial<FinanceExpenseRow>>;
   fixed_assets: Table<FixedAssetRow, WithDefaults<FixedAssetRow, "asset_code" | "name">, Partial<FixedAssetRow>>;
   fixed_asset_maintenance: Omit<Table<MaintenanceRow, WithDefaults<MaintenanceRow, "asset_id" | "description">, Partial<MaintenanceRow>>, "Relationships"> & {
@@ -331,6 +351,10 @@ type NewtonTables = {
 };
 
 type NewtonFunctions = {
+  admin_save_event_match_plan: {
+    Args: { _event_id: string; _matches: Array<{ court: string; team_a: string[]; team_b: string[] }>; _title?: string };
+    Returns: string;
+  };
   inventory_receive_purchase: {
     Args: {
       p_supplier_id: string | null; p_items: Array<{ item_id: string; quantity: number; unit_cost: number }>;
