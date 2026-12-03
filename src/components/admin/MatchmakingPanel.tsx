@@ -98,11 +98,24 @@ export function MatchmakingPanel() {
     queryKey: ["admin-saved-matches", latestPlan.data?.id],
     enabled: !!latestPlan.data?.id,
     queryFn: async () => {
-      const { data, error } = await supabase.from("event_matches")
-        .select("id,match_no,court,status,match_players(team,position,booking:bookings(id,code,player_name,whatsapp,level,created_at))")
-        .eq("plan_id", latestPlan.data!.id).order("match_no", { ascending: true });
-      if (error) throw error;
-      return (data ?? []) as unknown as SavedMatch[];
+      const { data: matchRows, error: matchError } = await supabase.from("event_matches")
+        .select("id,match_no,court,status").eq("plan_id", latestPlan.data!.id).order("match_no", { ascending: true });
+      if (matchError) throw matchError;
+      const ids = (matchRows ?? []).map((match) => match.id);
+      if (!ids.length) return [] as SavedMatch[];
+      const { data: assignments, error: assignmentError } = await supabase.from("event_match_players")
+        .select("match_id,team,position,booking_id").in("match_id", ids);
+      if (assignmentError) throw assignmentError;
+      const bookingIds = [...new Set((assignments ?? []).map((item) => item.booking_id))];
+      const { data: bookingRows, error: bookingError } = await supabase.from("bookings")
+        .select("id,code,player_name,whatsapp,level,created_at").in("id", bookingIds);
+      if (bookingError) throw bookingError;
+      const bookingById = new Map(((bookingRows ?? []) as Player[]).map((booking) => [booking.id, booking]));
+      return (matchRows ?? []).map((match) => ({
+        ...match,
+        match_players: (assignments ?? []).filter((item) => item.match_id === match.id)
+          .map((item) => ({ team: item.team, position: item.position, booking: bookingById.get(item.booking_id) ?? null })),
+      })) as SavedMatch[];
     },
   });
 
