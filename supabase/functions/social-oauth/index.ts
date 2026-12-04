@@ -105,13 +105,29 @@ async function exchangeTikTok(code: string) {
   return { platform: "tiktok" as const, externalId: p.open_id, username: p.display_name ?? "", displayName: p.display_name ?? "TikTok Newton BC", access: token.access_token, refresh: token.refresh_token, expires: token.expires_in, refreshExpires: token.refresh_expires_in, scopes: String(token.scope ?? "").split(",").filter(Boolean), tokenType: token.token_type ?? "bearer", metadata: { avatar_url: p.avatar_url ?? null, account_type: null } };
 }
 async function saveTokens(data: Awaited<ReturnType<typeof exchangeTikTok>> | Awaited<ReturnType<typeof exchangeInstagram>>) {
-  const { data: account, error: accountError } = await admin.from("social_accounts").upsert({
+  const accountFields = {
     platform: data.platform, external_account_id: data.externalId, username: data.username,
     display_name: data.displayName, profile_image_url: data.metadata.avatar_url ?? null,
     account_type: data.metadata.account_type ?? null, connection_status: "connected",
     last_synced_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-  }, { onConflict: "platform,external_account_id" }).select("id").single();
-  if (accountError || !account) throw accountError ?? new Error("Akun platform gagal disimpan.");
+  };
+  let { data: account } = await admin.from("social_accounts").select("id")
+    .eq("platform", data.platform).eq("external_account_id", data.externalId).maybeSingle();
+  if (!account) {
+    const placeholder = data.platform === "instagram" ? "newton-bc-instagram-pending" : "newton-bc-tiktok-pending";
+    const { data: pending } = await admin.from("social_accounts").update(accountFields)
+      .eq("platform", data.platform).eq("external_account_id", placeholder).select("id").maybeSingle();
+    account = pending;
+  }
+  if (!account) {
+    const { data: created, error: createError } = await admin.from("social_accounts")
+      .insert(accountFields).select("id").single();
+    if (createError || !created) throw createError ?? new Error("Akun platform gagal disimpan.");
+    account = created;
+  } else {
+    const { error: accountUpdateError } = await admin.from("social_accounts").update(accountFields).eq("id", account.id);
+    if (accountUpdateError) throw accountUpdateError;
+  }
   const { error } = await admin.from("social_platform_connections").upsert({
     account_id: account.id, access_token_ciphertext: await encrypt(data.access),
     refresh_token_ciphertext: data.refresh ? await encrypt(data.refresh) : null,
