@@ -326,11 +326,22 @@ function Metric({title,value,detail,icon}:{title:string;value:string;detail:stri
 }
 function PlatformCard({platform,accounts,loading,error}:{platform:Platform;accounts:SocialAccount[];loading:boolean;error?:string}) {
   const isInstagram=platform==="instagram";const Icon=isInstagram?Instagram:Video;const label=isInstagram?"Instagram":"TikTok";
+  const [connecting,setConnecting]=useState(false);const [connectError,setConnectError]=useState("");
   const connected=accounts.some((account)=>account.connection_status==="connected");
   const state=connected?"Terhubung":accounts.some((account)=>account.connection_status==="expired")?"Token kedaluwarsa":accounts.some((account)=>account.connection_status==="error")?"Perlu diperiksa":"Belum terhubung";
+  const connect=async()=>{
+    setConnecting(true);setConnectError("");
+    try{
+      const {data,error}=await supabase.functions.invoke("social-oauth",{body:{action:"start",platform}});
+      if(error) throw error;
+      if(!data?.authorization_url) throw new Error(data?.error??"URL otorisasi tidak diterima.");
+      window.location.assign(data.authorization_url);
+    }catch(e){setConnectError(e instanceof Error?e.message:"Gagal memulai koneksi OAuth.");setConnecting(false);}
+  };
   return <Card className="rounded-2xl border-slate-200 bg-white shadow-sm"><CardContent className="flex items-start gap-4 p-5"><span className={isInstagram?"rounded-2xl bg-pink-50 p-3 text-pink-600":"rounded-2xl bg-slate-100 p-3 text-slate-800"}><Icon className="h-6 w-6"/></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-[#0F2544]">{label}</h3><Badge variant="outline" className={connected?"border-emerald-200 bg-emerald-50 text-emerald-800":state==="Perlu diperiksa"||state==="Token kedaluwarsa"?"border-orange-200 bg-orange-50 text-orange-800":"border-slate-200 bg-slate-50 text-slate-700"}>{state}</Badge></div>
     {loading?<LoadingText/>:error?<ErrorText message={error}/>:accounts.length?<div className="mt-2 space-y-1">{accounts.map((account)=><p key={account.id} className="text-sm text-slate-600">{account.display_name||account.username||"Akun"} • {({connected:"Terhubung",disconnected:"Belum terhubung",expired:"Token kedaluwarsa",error:"Perlu diperiksa"} as Record<string,string>)[account.connection_status]??account.connection_status}</p>)}</div>:<p className="mt-2 text-sm text-slate-500">Akun belum didaftarkan.</p>}
-    <p className="mt-3 text-xs text-slate-400">Integrasi resmi platform • token dikelola di backend</p></div></CardContent></Card>;
+    <div className="mt-3 flex flex-wrap items-center gap-2"><Button size="sm" onClick={connect} disabled={connecting||loading} className={isInstagram?"bg-gradient-to-r from-pink-600 to-orange-500 text-white":"bg-[#0F2544] text-white"}>{connecting?"Mengalihkan...":connected?"Hubungkan ulang":"Hubungkan akun resmi"}</Button><p className="text-xs text-slate-400">OAuth resmi • token terenkripsi di backend</p></div>
+    {connectError&&<p className="mt-2 text-xs text-red-600">{connectError}</p>}</div></CardContent></Card>;
 }
 function ContentRow({item}:{item:SocialContent}) {
   const status:Record<string,string>={draft:"Draft",pending:"Menunggu persetujuan",approved:"Disetujui",rejected:"Perlu revisi"};
