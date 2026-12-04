@@ -182,6 +182,26 @@ async function refreshOne(accountId: string) {
   }).eq("account_id", accountId);
   if (updateError) throw updateError;
 }
+async function refreshDue() {
+  const cutoff = new Date(Date.now() + 20 * 60 * 1000).toISOString();
+  const { data: rows, error } = await admin.from("social_platform_connections")
+    .select("account_id").not("refresh_token_ciphertext", "is", null).lt("token_expires_at", cutoff);
+  if (error) throw error;
+  const results: Array<{ account_id: string; ok: boolean; error?: string }> = [];
+  for (const row of rows ?? []) {
+    try { await refreshOne(row.account_id); results.push({ account_id: row.account_id, ok: true }); }
+    catch (e) {
+      const message = e instanceof Error ? e.message : "Refresh token gagal.";
+      await admin.from("social_platform_connections").update({ last_error: message.slice(0, 500), updated_at: new Date().toISOString() }).eq("account_id", row.account_id);
+      if (/invalid_grant|invalid token|revoked|expired/i.test(message)) {
+        await admin.from("social_accounts").update({ connection_status: "expired", updated_at: new Date().toISOString() }).eq("id", row.account_id);
+      }
+      await admin.from("social_activity_logs").insert({ action: "oauth_refresh_failed", entity_type: "social_account", entity_id: row.account_id, details: { error: message.slice(0, 500) } });
+      results.push({ account_id: row.account_id, ok: false, error: message });
+    }
+  }
+  return results;
+}
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   if (req.method === "GET" && (url.searchParams.has("code") || url.searchParams.has("error") || url.searchParams.has("state"))) {
@@ -196,10 +216,16 @@ Deno.serve(async (req) => {
       if (body.platform !== "instagram" && body.platform !== "tiktok") return json({ error: "Platform tidak valid." }, 400);
       return json({ authorization_url: await start(body.platform, user.id) });
     }
+    if (body.action === "refresh-due") {
+      const bearer = req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+      if (!bearer || bearer !== SERVICE_KEY) return json({ error: "Unauthorized" }, 401);
+      const results = await refreshDue();
+      return json({ success: true, checked: results.length, results });
+    }
     if (body.action === "refresh") {
-      if (!Deno.env.get("SOCIAL_REFRESH_SECRET") || req.headers.get("x-social-refresh-secret") !== Deno.env.get("SOCIAL_REFRESH_SECRET")) return json({ error: "Unauthorized" }, 401);
+      const user = await authenticatedAdmin(req);
       await refreshOne(String(body.account_id ?? ""));
-      return json({ success: true });
+      return json({ success: true, requested_by: user.id });
     }
     return json({ error: "Action tidak dikenal." }, 400);
   } catch (error) {
