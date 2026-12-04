@@ -88,7 +88,7 @@ async function exchangeInstagram(code: string) {
   const profileRes = await fetch(profileUrl);
   const profile = await profileRes.json();
   if (!profileRes.ok || !profile.user_id) throw new Error(profile.error?.message ?? "Profil Instagram tidak dapat dibaca.");
-  return { platform: "instagram" as const, externalId: String(profile.user_id), username: profile.username ?? "", displayName: profile.username ?? "Instagram Newton BC", access: long.access_token, refresh: null as string | null, expires: long.expires_in ?? 5184000, refreshExpires: null as number | null, scopes: ["instagram_business_basic","instagram_business_content_publish"], tokenType: "bearer", metadata: { account_type: profile.account_type ?? null } };
+  return { platform: "instagram" as const, externalId: String(profile.user_id), username: profile.username ?? "", displayName: profile.username ?? "Instagram Newton BC", access: long.access_token, refresh: null as string | null, expires: long.expires_in ?? 5184000, refreshExpires: null as number | null, scopes: ["instagram_business_basic","instagram_business_content_publish"], tokenType: "bearer", metadata: { account_type: profile.account_type ?? null, avatar_url: null } };
 }
 async function exchangeTikTok(code: string) {
   const body = new URLSearchParams({
@@ -102,7 +102,7 @@ async function exchangeTikTok(code: string) {
   const profile = await profileRes.json();
   if (!profileRes.ok || profile.error?.code !== "ok" || !profile.data?.user?.open_id) throw new Error(profile.error?.message ?? "Profil TikTok tidak dapat dibaca.");
   const p = profile.data.user;
-  return { platform: "tiktok" as const, externalId: p.open_id, username: p.display_name ?? "", displayName: p.display_name ?? "TikTok Newton BC", access: token.access_token, refresh: token.refresh_token, expires: token.expires_in, refreshExpires: token.refresh_expires_in, scopes: String(token.scope ?? "").split(",").filter(Boolean), tokenType: token.token_type ?? "bearer", metadata: { avatar_url: p.avatar_url ?? null } };
+  return { platform: "tiktok" as const, externalId: p.open_id, username: p.display_name ?? "", displayName: p.display_name ?? "TikTok Newton BC", access: token.access_token, refresh: token.refresh_token, expires: token.expires_in, refreshExpires: token.refresh_expires_in, scopes: String(token.scope ?? "").split(",").filter(Boolean), tokenType: token.token_type ?? "bearer", metadata: { avatar_url: p.avatar_url ?? null, account_type: null } };
 }
 async function saveTokens(data: Awaited<ReturnType<typeof exchangeTikTok>> | Awaited<ReturnType<typeof exchangeInstagram>>) {
   const { data: account, error: accountError } = await admin.from("social_accounts").upsert({
