@@ -298,7 +298,29 @@ function SocialMediaPage() {
   </div>;
 }
 
-function Metric({title,value,detail,icon}:{title:string;value:string;detail:string;icon:ReactNode}) {
+
+function PlatformCaptionEditor({post,platform,onSaved}:{post:PlatformPost;platform:Platform;onSaved:()=>void}) {
+  const [caption,setCaption] = useState(post.caption);
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await (supabase as any).from("social_content_platforms")
+        .update({ caption: caption.trim(), updated_at: new Date().toISOString() }).eq("id",post.id);
+      if (error) throw error;
+    },
+    onSuccess: onSaved,
+  });
+  return <div className="rounded-lg border border-slate-200 bg-white p-3">
+    <div className="mb-2 flex items-center justify-between gap-2">
+      <p className="text-xs font-bold text-[#0F2544]">{platform === "instagram" ? "Caption Instagram" : "Caption TikTok"} • {post.publish_status === "scheduled" ? "Terjadwal" : "Draft"}</p>
+      <Badge variant="outline">{post.publish_status === "scheduled" ? "Antrean" : "Draft"}</Badge>
+    </div>
+    <Textarea rows={3} value={caption} onChange={(event)=>setCaption(event.target.value)} className="bg-slate-50 text-xs" placeholder="Tulis caption untuk platform ini..." />
+    {post.last_error && <p className="mt-2 text-xs text-amber-700">{post.last_error}</p>}
+    <div className="mt-2 flex justify-end"><Button size="sm" variant="outline" disabled={save.isPending || caption === post.caption} onClick={()=>save.mutate()}>{save.isPending ? "Menyimpan..." : "Simpan Caption"}</Button></div>
+    {save.isError && <p className="mt-1 text-xs text-red-600">{save.error.message}</p>}
+  </div>;
+}
+\nfunction Metric({title,value,detail,icon}:{title:string;value:string;detail:string;icon:ReactNode}) {
   return <Card className="rounded-2xl border-slate-200 bg-white shadow-sm"><CardContent className="flex items-start justify-between p-5"><div><p className="text-xs font-semibold text-slate-500">{title}</p><p className="mt-2 text-3xl font-extrabold text-[#0F2544]">{value}</p><p className="mt-1 text-xs text-slate-500">{detail}</p></div><span className="rounded-xl bg-teal-50 p-3 text-[#0E9AA7]">{icon}</span></CardContent></Card>;
 }
 function PlatformCard({platform,accounts,loading,error}:{platform:Platform;accounts:SocialAccount[];loading:boolean;error?:string}) {
