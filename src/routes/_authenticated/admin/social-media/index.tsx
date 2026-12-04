@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarDays, CheckCircle2, Clapperboard, Clock3, FileImage, Instagram, Plus, RefreshCw, Share2, Sparkles, Upload, Video } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, Clapperboard, Clock3, FileImage, Instagram, Plus, RefreshCw, Share2, Sparkles, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -297,7 +298,7 @@ function SocialMediaPage() {
   </div>;
 }
 
-function Metric({title,value,detail,icon}:{title:string;value:string;detail:string;icon:React.ReactNode}) {
+function Metric({title,value,detail,icon}:{title:string;value:string;detail:string;icon:ReactNode}) {
   return <Card className="rounded-2xl border-slate-200 bg-white shadow-sm"><CardContent className="flex items-start justify-between p-5"><div><p className="text-xs font-semibold text-slate-500">{title}</p><p className="mt-2 text-3xl font-extrabold text-[#0F2544]">{value}</p><p className="mt-1 text-xs text-slate-500">{detail}</p></div><span className="rounded-xl bg-teal-50 p-3 text-[#0E9AA7]">{icon}</span></CardContent></Card>;
 }
 function PlatformCard({platform,accounts,loading,error}:{platform:Platform;accounts:SocialAccount[];loading:boolean;error?:string}) {
