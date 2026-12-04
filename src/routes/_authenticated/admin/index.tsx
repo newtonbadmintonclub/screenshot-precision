@@ -17,6 +17,7 @@ import {
   Search,
   ShieldCheck,
   ShoppingBag,
+  Share2,
   Sparkles,
   Swords,
   Ticket,
@@ -72,6 +73,7 @@ const ADMIN_MENU = [
   { id: "matchmaking", label: "Matchmaking", icon: Swords, description: "Pencocokan pemain dan level permainan" },
   { id: "finance", label: "Keuangan", icon: Wallet, description: "Pembayaran, pemasukan, dan rekap" },
   { id: "inventory", label: "Inventaris", icon: Boxes, description: "Perlengkapan dan stok operasional klub" },
+  { id: "social-media", label: "Social Media", icon: Share2, description: "Kelola konten Instagram dan TikTok" },
   { id: "store", label: "Club Store", icon: ShoppingBag, description: "Produk, stok, dan pesanan toko" },
 ] as const;
 
@@ -184,7 +186,7 @@ function AdminDashboardPage() {
                 <button
                   key={id}
                   type="button"
-                  onClick={() => (id === "ai-sync" ? void navigate({ to: "/admin/ai-sync" }) : setActiveSection(id))}
+                  onClick={() => (id === "ai-sync" ? void navigate({ to: "/admin/ai-sync" }) : id === "social-media" ? void navigate({ to: "/admin/social-media" }) : setActiveSection(id))}
                   aria-current={active ? "page" : undefined}
                   className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition-colors ${active ? "bg-[#142b4d] text-white shadow-sm" : "text-slate-700 hover:bg-slate-100 hover:text-[#142b4d]"}`}
                 >
@@ -235,7 +237,7 @@ function AdminDashboardPage() {
 
           <div className="mb-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
             {ADMIN_MENU.map(({ id, label, icon: Icon }) => (
-              <button key={id} type="button" onClick={() => (id === "ai-sync" ? void navigate({ to: "/admin/ai-sync" }) : setActiveSection(id))} className={`flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${activeSection === id ? "bg-[#142b4d] text-white" : "border border-slate-200 bg-white text-slate-600"}`}>
+              <button key={id} type="button" onClick={() => (id === "ai-sync" ? void navigate({ to: "/admin/ai-sync" }) : id === "social-media" ? void navigate({ to: "/admin/social-media" }) : setActiveSection(id))} className={`flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${activeSection === id ? "bg-[#142b4d] text-white" : "border border-slate-200 bg-white text-slate-600"}`}>
                 <Icon className="h-4 w-4" />{label}
               </button>
             ))}
