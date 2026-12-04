@@ -159,10 +159,11 @@ async function handleCallback(url: URL) {
 async function refreshOne(accountId: string) {
   const { data: account } = await admin.from("social_accounts").select("id,platform").eq("id", accountId).maybeSingle();
   const { data: connection, error } = await admin.from("social_platform_connections").select("*").eq("account_id", accountId).maybeSingle();
-  if (error || !account || !connection?.refresh_token_ciphertext) throw new Error("Kredensial refresh tidak tersedia.");
-  const refreshToken = await decrypt(connection.refresh_token_ciphertext);
+  if (error || !account || !connection?.access_token_ciphertext) throw new Error("Kredensial refresh tidak tersedia.");
   let token: any;
   if (account.platform === "tiktok") {
+    if (!connection.refresh_token_ciphertext) throw new Error("Refresh token TikTok tidak tersedia; akun perlu dihubungkan ulang.");
+    const refreshToken = await decrypt(connection.refresh_token_ciphertext);
     const body = new URLSearchParams({ client_key: required("TIKTOK_CLIENT_KEY"), client_secret: required("TIKTOK_CLIENT_SECRET"), grant_type: "refresh_token", refresh_token: refreshToken });
     const res = await fetch("https://open.tiktokapis.com/v2/oauth/token/", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body });
     token = await res.json();
@@ -185,7 +186,7 @@ async function refreshOne(accountId: string) {
 async function refreshDue() {
   const cutoff = new Date(Date.now() + 20 * 60 * 1000).toISOString();
   const { data: rows, error } = await admin.from("social_platform_connections")
-    .select("account_id").not("refresh_token_ciphertext", "is", null).lt("token_expires_at", cutoff);
+    .select("account_id").lt("token_expires_at", cutoff);
   if (error) throw error;
   const results: Array<{ account_id: string; ok: boolean; error?: string }> = [];
   for (const row of rows ?? []) {
