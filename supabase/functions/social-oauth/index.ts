@@ -1,0 +1,192 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+
+const URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const APP_URL = Deno.env.get("SOCIAL_OAUTH_APP_URL") ?? "https://newtonbadmintonclub.my.id";
+const REDIRECT_URI = URL + "/functions/v1/social-oauth";
+const admin = createClient(URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+
+type Platform = "instagram" | "tiktok";
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+const redirect = (path: string) => Response.redirect(APP_URL + path, 302);
+const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const unb64 = (value: string) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+const hex = (bytes: Uint8Array) => [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+async function digest(value: string) { return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))); }
+async function encryptionKey() {
+  const raw = Deno.env.get("SOCIAL_TOKEN_ENCRYPTION_KEY");
+  if (!raw) throw new Error("SOCIAL_TOKEN_ENCRYPTION_KEY belum dikonfigurasi.");
+  const bytes = unb64(raw);
+  if (bytes.length !== 32) throw new Error("SOCIAL_TOKEN_ENCRYPTION_KEY harus berupa base64 dari 32 byte.");
+  return crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+async function encrypt(value: string) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await encryptionKey(), new TextEncoder().encode(value));
+  return "v1." + b64(iv) + "." + b64(new Uint8Array(cipher));
+}
+async function decrypt(value: string) {
+  const [version, iv, cipher] = value.split(".");
+  if (version !== "v1" || !iv || !cipher) throw new Error("Format token terenkripsi tidak dikenali.");
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await encryptionKey(), unb64(cipher));
+  return new TextDecoder().decode(plain);
+}
+function required(name: string) { const value = Deno.env.get(name); if (!value) throw new Error("Secret " + name + " belum dikonfigurasi."); return value; }
+async function authenticatedAdmin(req: Request) {
+  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) throw new Error("Sesi admin tidak ditemukan.");
+  const { data: { user }, error } = await admin.auth.getUser(token);
+  if (error || !user) throw new Error("Sesi admin tidak valid.");
+  const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", user.id);
+  if (!roles?.some(row => row.role === "admin")) throw new Error("Akses hanya untuk Admin Newton BC.");
+  return user;
+}
+async function start(platform: Platform, userId: string) {
+  const state = b64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  await admin.from("social_oauth_states").delete().lt("expires_at", new Date().toISOString());
+  const { error } = await admin.from("social_oauth_states").insert({
+    platform, user_id: userId, state_hash: await digest(state), redirect_uri: REDIRECT_URI,
+    expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+  });
+  if (error) throw error;
+  let authUrl: URL;
+  if (platform === "instagram") {
+    const clientId = required("META_APP_ID");
+    authUrl = new URL("https://www.instagram.com/oauth/authorize");
+    authUrl.search = new URLSearchParams({
+      client_id: clientId, redirect_uri: REDIRECT_URI, response_type: "code",
+      scope: "instagram_business_basic,instagram_business_content_publish", state,
+      enable_fb_login: "0", force_authentication: "1",
+    }).toString();
+  } else {
+    authUrl = new URL("https://www.tiktok.com/v2/auth/authorize/");
+    authUrl.search = new URLSearchParams({
+      client_key: required("TIKTOK_CLIENT_KEY"), redirect_uri: REDIRECT_URI,
+      response_type: "code", scope: "user.info.basic,video.publish", state,
+    }).toString();
+  }
+  return authUrl.toString();
+}
+async function exchangeInstagram(code: string) {
+  const body = new URLSearchParams({
+    client_id: required("META_APP_ID"), client_secret: required("META_APP_SECRET"),
+    grant_type: "authorization_code", redirect_uri: REDIRECT_URI, code,
+  });
+  const shortRes = await fetch("https://api.instagram.com/oauth/access_token", { method: "POST", body });
+  const short = await shortRes.json();
+  if (!shortRes.ok || short.error_type || !short.access_token) throw new Error(short.error_message ?? "Pertukaran token Instagram gagal.");
+  const longUrl = new URL("https://graph.instagram.com/access_token");
+  longUrl.search = new URLSearchParams({
+    grant_type: "ig_exchange_token", client_secret: required("META_APP_SECRET"), access_token: short.access_token,
+  }).toString();
+  const longRes = await fetch(longUrl);
+  const long = await longRes.json();
+  if (!longRes.ok || !long.access_token) throw new Error(long.error?.message ?? "Long-lived token Instagram gagal dibuat.");
+  const profileUrl = new URL("https://graph.instagram.com/me");
+  profileUrl.search = new URLSearchParams({ fields: "user_id,username,account_type", access_token: long.access_token }).toString();
+  const profileRes = await fetch(profileUrl);
+  const profile = await profileRes.json();
+  if (!profileRes.ok || !profile.user_id) throw new Error(profile.error?.message ?? "Profil Instagram tidak dapat dibaca.");
+  return { platform: "instagram" as const, externalId: String(profile.user_id), username: profile.username ?? "", displayName: profile.username ?? "Instagram Newton BC", access: long.access_token, refresh: null as string | null, expires: long.expires_in ?? 5184000, refreshExpires: null as number | null, scopes: ["instagram_business_basic","instagram_business_content_publish"], tokenType: "bearer", metadata: { account_type: profile.account_type ?? null } };
+}
+async function exchangeTikTok(code: string) {
+  const body = new URLSearchParams({
+    client_key: required("TIKTOK_CLIENT_KEY"), client_secret: required("TIKTOK_CLIENT_SECRET"),
+    code, grant_type: "authorization_code", redirect_uri: REDIRECT_URI,
+  });
+  const res = await fetch("https://open.tiktokapis.com/v2/oauth/token/", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body });
+  const token = await res.json();
+  if (!res.ok || token.error || !token.access_token) throw new Error(token.error_description ?? token.message ?? "Pertukaran token TikTok gagal.");
+  const profileRes = await fetch("https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,avatar_url", { headers: { authorization: "Bearer " + token.access_token } });
+  const profile = await profileRes.json();
+  if (!profileRes.ok || profile.error?.code !== "ok" || !profile.data?.user?.open_id) throw new Error(profile.error?.message ?? "Profil TikTok tidak dapat dibaca.");
+  const p = profile.data.user;
+  return { platform: "tiktok" as const, externalId: p.open_id, username: p.display_name ?? "", displayName: p.display_name ?? "TikTok Newton BC", access: token.access_token, refresh: token.refresh_token, expires: token.expires_in, refreshExpires: token.refresh_expires_in, scopes: String(token.scope ?? "").split(",").filter(Boolean), tokenType: token.token_type ?? "bearer", metadata: { avatar_url: p.avatar_url ?? null } };
+}
+async function saveTokens(data: Awaited<ReturnType<typeof exchangeTikTok>> | Awaited<ReturnType<typeof exchangeInstagram>>) {
+  const { data: account, error: accountError } = await admin.from("social_accounts").upsert({
+    platform: data.platform, external_account_id: data.externalId, username: data.username,
+    display_name: data.displayName, profile_image_url: data.metadata.avatar_url ?? null,
+    account_type: data.metadata.account_type ?? null, connection_status: "connected",
+    last_synced_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+  }, { onConflict: "platform,external_account_id" }).select("id").single();
+  if (accountError || !account) throw accountError ?? new Error("Akun platform gagal disimpan.");
+  const { error } = await admin.from("social_platform_connections").upsert({
+    account_id: account.id, access_token_ciphertext: await encrypt(data.access),
+    refresh_token_ciphertext: data.refresh ? await encrypt(data.refresh) : null,
+    encryption_version: "AES-256-GCM:v1", token_expires_at: new Date(Date.now() + Number(data.expires) * 1000).toISOString(),
+    refresh_token_expires_at: data.refreshExpires ? new Date(Date.now() + Number(data.refreshExpires) * 1000).toISOString() : null,
+    token_type: data.tokenType, scopes: data.scopes, connection_metadata: data.metadata,
+    last_error: null, updated_at: new Date().toISOString(),
+  }, { onConflict: "account_id" });
+  if (error) throw error;
+  await admin.from("social_activity_logs").insert({ action: "oauth_connected", entity_type: "social_account", entity_id: account.id, details: { platform: data.platform, scopes: data.scopes } });
+}
+async function handleCallback(url: URL) {
+  const state = url.searchParams.get("state") ?? "";
+  const code = url.searchParams.get("code") ?? "";
+  if (!state || !code) return redirect("/admin/social-media?oauth=failed");
+  const { data: row, error } = await admin.from("social_oauth_states").select("*").eq("state_hash", await digest(state)).is("consumed_at", null).gt("expires_at", new Date().toISOString()).maybeSingle();
+  if (error || !row) return redirect("/admin/social-media?oauth=invalid_state");
+  await admin.from("social_oauth_states").update({ consumed_at: new Date().toISOString() }).eq("id", row.id).is("consumed_at", null);
+  try {
+    const tokens = row.platform === "instagram" ? await exchangeInstagram(code) : await exchangeTikTok(code);
+    await saveTokens(tokens);
+    return redirect("/admin/social-media?oauth=connected");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "OAuth gagal.";
+    await admin.from("social_activity_logs").insert({ actor_id: row.user_id, action: "oauth_failed", entity_type: "social_platform", details: { platform: row.platform, error: message.slice(0, 500) } });
+    return redirect("/admin/social-media?oauth=failed");
+  }
+}
+async function refreshOne(accountId: string) {
+  const { data: account } = await admin.from("social_accounts").select("id,platform").eq("id", accountId).maybeSingle();
+  const { data: connection, error } = await admin.from("social_platform_connections").select("*").eq("account_id", accountId).maybeSingle();
+  if (error || !account || !connection?.refresh_token_ciphertext) throw new Error("Kredensial refresh tidak tersedia.");
+  const refreshToken = await decrypt(connection.refresh_token_ciphertext);
+  let token: any;
+  if (account.platform === "tiktok") {
+    const body = new URLSearchParams({ client_key: required("TIKTOK_CLIENT_KEY"), client_secret: required("TIKTOK_CLIENT_SECRET"), grant_type: "refresh_token", refresh_token: refreshToken });
+    const res = await fetch("https://open.tiktokapis.com/v2/oauth/token/", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body });
+    token = await res.json();
+    if (!res.ok || token.error || !token.access_token) throw new Error(token.error_description ?? "Refresh TikTok gagal.");
+  } else {
+    const refreshUrl = new URL("https://graph.instagram.com/refresh_access_token");
+    refreshUrl.search = new URLSearchParams({ grant_type: "ig_refresh_token", access_token: await decrypt(connection.access_token_ciphertext) }).toString();
+    const res = await fetch(refreshUrl); token = await res.json();
+    if (!res.ok || !token.access_token) throw new Error(token.error?.message ?? "Refresh Instagram gagal.");
+  }
+  const { error: updateError } = await admin.from("social_platform_connections").update({
+    access_token_ciphertext: await encrypt(token.access_token),
+    refresh_token_ciphertext: token.refresh_token ? await encrypt(token.refresh_token) : connection.refresh_token_ciphertext,
+    token_expires_at: new Date(Date.now() + Number(token.expires_in) * 1000).toISOString(),
+    refresh_token_expires_at: token.refresh_expires_in ? new Date(Date.now() + Number(token.refresh_expires_in) * 1000).toISOString() : connection.refresh_token_expires_at,
+    last_refresh_at: new Date().toISOString(), last_error: null, updated_at: new Date().toISOString(),
+  }).eq("account_id", accountId);
+  if (updateError) throw updateError;
+}
+Deno.serve(async (req) => {
+  const url = new URL(req.url);
+  if (req.method === "GET" && (url.searchParams.has("code") || url.searchParams.has("error") || url.searchParams.has("state"))) {
+    if (url.searchParams.has("error")) return redirect("/admin/social-media?oauth=cancelled");
+    return handleCallback(url);
+  }
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  try {
+    const body = await req.json().catch(() => ({}));
+    if (body.action === "start") {
+      const user = await authenticatedAdmin(req);
+      if (body.platform !== "instagram" && body.platform !== "tiktok") return json({ error: "Platform tidak valid." }, 400);
+      return json({ authorization_url: await start(body.platform, user.id) });
+    }
+    if (body.action === "refresh") {
+      if (!Deno.env.get("SOCIAL_REFRESH_SECRET") || req.headers.get("x-social-refresh-secret") !== Deno.env.get("SOCIAL_REFRESH_SECRET")) return json({ error: "Unauthorized" }, 401);
+      await refreshOne(String(body.account_id ?? ""));
+      return json({ success: true });
+    }
+    return json({ error: "Action tidak dikenal." }, 400);
+  } catch (error) {
+    return json({ error: error instanceof Error ? error.message : "OAuth error" }, 400);
+  }
+});
