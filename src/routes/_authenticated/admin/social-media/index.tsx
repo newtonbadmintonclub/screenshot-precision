@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarDays, CheckCircle2, Clapperboard, FileImage, Instagram, Plus, RefreshCw, Share2, Sparkles, Video, Youtube } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, Clapperboard, FileImage, Instagram, Plus, RefreshCw, Share2, Sparkles, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -196,12 +197,14 @@ function SocialMediaPage() {
   </div>;
 }
 
-function Metric({title,value,detail,icon}:{title:string;value:string;detail:string;icon:React.ReactNode}) {
+function Metric({title,value,detail,icon}:{title:string;value:string;detail:string;icon:ReactNode}) {
   return <Card className="rounded-2xl border-slate-200 bg-white shadow-sm"><CardContent className="flex items-start justify-between p-5"><div><p className="text-xs font-semibold text-slate-500">{title}</p><p className="mt-2 text-3xl font-extrabold text-[#0F2544]">{value}</p><p className="mt-1 text-xs text-slate-500">{detail}</p></div><span className="rounded-xl bg-teal-50 p-3 text-[#0E9AA7]">{icon}</span></CardContent></Card>;
 }
 function PlatformCard({platform,accounts,loading,error}:{platform:"instagram"|"tiktok";accounts:SocialAccount[];loading:boolean;error?:string}) {
   const isInstagram=platform==="instagram";const Icon=isInstagram?Instagram:Video;const label=isInstagram?"Instagram":"TikTok";
-  return <Card className="rounded-2xl border-slate-200 bg-white shadow-sm"><CardContent className="flex items-start gap-4 p-5"><span className={isInstagram?"rounded-2xl bg-pink-50 p-3 text-pink-600":"rounded-2xl bg-slate-100 p-3 text-slate-800"}><Icon className="h-6 w-6"/></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-[#0F2544]">{label}</h3><Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800">Belum terhubung</Badge></div>
+  const connected=accounts.some((account)=>account.connection_status==="connected");
+  const state=connected?"Terhubung":accounts.some((account)=>account.connection_status==="expired")?"Token kedaluwarsa":accounts.some((account)=>account.connection_status==="error")?"Perlu diperiksa":"Belum terhubung";
+  return <Card className="rounded-2xl border-slate-200 bg-white shadow-sm"><CardContent className="flex items-start gap-4 p-5"><span className={isInstagram?"rounded-2xl bg-pink-50 p-3 text-pink-600":"rounded-2xl bg-slate-100 p-3 text-slate-800"}><Icon className="h-6 w-6"/></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-[#0F2544]">{label}</h3><Badge variant="outline" className={connected?"border-emerald-200 bg-emerald-50 text-emerald-800":state==="Perlu diperiksa"||state==="Token kedaluwarsa"?"border-orange-200 bg-orange-50 text-orange-800":"border-slate-200 bg-slate-50 text-slate-700"}>{state}</Badge></div>
     {loading?<LoadingText/>:error?<ErrorText message={error}/>:accounts.length?<div className="mt-2 space-y-1">{accounts.map((account)=><p key={account.id} className="text-sm text-slate-600">{account.display_name||account.username||"Akun"} • {account.connection_status}</p>)}</div>:<p className="mt-2 text-sm text-slate-500">Belum ada akun yang didaftarkan. Hubungkan akun melalui tahap integrasi OAuth berikutnya.</p>}
     <p className="mt-3 text-xs text-slate-400">Integrasi resmi platform • token disimpan di backend</p></div></CardContent></Card>;
 }
