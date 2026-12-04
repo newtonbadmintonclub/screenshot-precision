@@ -1,10 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 
-const URL = Deno.env.get("SUPABASE_URL")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const APP_URL = Deno.env.get("SOCIAL_OAUTH_APP_URL") ?? "https://newtonbadmintonclub.my.id";
-const REDIRECT_URI = URL + "/functions/v1/social-oauth";
+const REDIRECT_URI = SUPABASE_URL + "/functions/v1/social-oauth";
 const admin = createClient(URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
 type Platform = "instagram" | "tiktok";
@@ -56,7 +56,7 @@ async function start(platform: Platform, userId: string) {
     authUrl = new URL("https://www.instagram.com/oauth/authorize");
     authUrl.search = new URLSearchParams({
       client_id: clientId, redirect_uri: REDIRECT_URI, response_type: "code",
-      scope: "instagram_business_basic,instagram_business_content_publish", state,
+      scope: "instagram_business_basic,instagram_business_content_publishing", state,
       enable_fb_login: "0", force_authentication: "1",
     }).toString();
   } else {
@@ -88,7 +88,7 @@ async function exchangeInstagram(code: string) {
   const profileRes = await fetch(profileUrl);
   const profile = await profileRes.json();
   if (!profileRes.ok || !profile.user_id) throw new Error(profile.error?.message ?? "Profil Instagram tidak dapat dibaca.");
-  return { platform: "instagram" as const, externalId: String(profile.user_id), username: profile.username ?? "", displayName: profile.username ?? "Instagram Newton BC", access: long.access_token, refresh: null as string | null, expires: long.expires_in ?? 5184000, refreshExpires: null as number | null, scopes: ["instagram_business_basic","instagram_business_content_publish"], tokenType: "bearer", metadata: { account_type: profile.account_type ?? null, avatar_url: null } };
+  return { platform: "instagram" as const, externalId: String(profile.user_id), username: profile.username ?? "", displayName: profile.username ?? "Instagram Newton BC", access: long.access_token, refresh: null as string | null, expires: long.expires_in ?? 5184000, refreshExpires: null as number | null, scopes: ["instagram_business_basic","instagram_business_content_publishing"], tokenType: "bearer", metadata: { account_type: profile.account_type ?? null, avatar_url: null } };
 }
 async function exchangeTikTok(code: string) {
   const body = new URLSearchParams({
