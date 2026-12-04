@@ -91,7 +91,8 @@ Deno.serve(async (req: Request) => {
       claimed: (jobs ?? []).length,
       deferred,
       failures,
-      token_refresh: refreshResult,\n      note: "Worker memperbarui token yang mendekati kedaluwarsa dan menyiapkan antrean. Publikasi eksternal menunggu adapter API resmi.",
+      token_refresh: refreshResult,
+      note: "Worker memperbarui token yang mendekati kedaluwarsa dan menyiapkan antrean. Publikasi eksternal menunggu adapter API resmi.",
     });
   } catch (error) {
     console.error("social-media-scheduler error", error);
