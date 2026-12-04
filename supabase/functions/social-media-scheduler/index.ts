@@ -21,6 +21,14 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const refreshResponse = await fetch(`${supabaseUrl}/functions/v1/social-oauth`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${serviceRoleKey}` },
+      body: JSON.stringify({ action: "refresh-due" }),
+    });
+    const refreshResult = await refreshResponse.json().catch(() => ({ success: false }));
+    if (!refreshResponse.ok) console.error("social token refresh worker failed", refreshResult);
+
     const { data: jobs, error: claimError } = await admin.rpc(
       "social_claim_due_publications",
       { p_limit: 10 },
@@ -83,7 +91,7 @@ Deno.serve(async (req: Request) => {
       claimed: (jobs ?? []).length,
       deferred,
       failures,
-      note: "Worker menyiapkan antrean. Publikasi eksternal menunggu OAuth dan adapter API resmi.",
+      token_refresh: refreshResult,\n      note: "Worker memperbarui token yang mendekati kedaluwarsa dan menyiapkan antrean. Publikasi eksternal menunggu adapter API resmi.",
     });
   } catch (error) {
     console.error("social-media-scheduler error", error);
