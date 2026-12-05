@@ -5,10 +5,31 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const APP_URL = Deno.env.get("SOCIAL_OAUTH_APP_URL") ?? "https://newtonbadmintonclub.my.id";
 const REDIRECT_URI = SUPABASE_URL + "/functions/v1/social-oauth";
-const admin = createClient(URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
 type Platform = "instagram" | "tiktok";
-const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+const ALLOWED_ORIGINS = new Set([
+  "https://newtonbadmintonclub.my.id",
+  "https://www.newtonbadmintonclub.my.id",
+  "http://localhost:3000",
+  "http://localhost:5173",
+]);
+function corsHeaders(origin: string | null) {
+  const headers = new Headers({
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+    "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version",
+    "access-control-max-age": "86400",
+    "vary": "Origin",
+  });
+  if (origin && ALLOWED_ORIGINS.has(origin)) headers.set("access-control-allow-origin", origin);
+  return headers;
+}
+const json = (data: unknown, status = 200, origin: string | null = null) => {
+  const headers = corsHeaders(origin);
+  headers.set("content-type", "application/json");
+  headers.set("cache-control", "no-store");
+  return new Response(JSON.stringify(data), { status, headers });
+};
 const redirect = (path: string) => Response.redirect(APP_URL + path, 302);
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const unb64 = (value: string) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
@@ -56,7 +77,7 @@ async function start(platform: Platform, userId: string) {
     authUrl = new URL("https://www.instagram.com/oauth/authorize");
     authUrl.search = new URLSearchParams({
       client_id: clientId, redirect_uri: REDIRECT_URI, response_type: "code",
-      scope: "instagram_business_basic,instagram_business_content_publishing", state,
+      scope: "instagram_business_basic,instagram_business_content_publish", state,
       enable_fb_login: "0", force_authentication: "1",
     }).toString();
   } else {
@@ -88,7 +109,7 @@ async function exchangeInstagram(code: string) {
   const profileRes = await fetch(profileUrl);
   const profile = await profileRes.json();
   if (!profileRes.ok || !profile.user_id) throw new Error(profile.error?.message ?? "Profil Instagram tidak dapat dibaca.");
-  return { platform: "instagram" as const, externalId: String(profile.user_id), username: profile.username ?? "", displayName: profile.username ?? "Instagram Newton BC", access: long.access_token, refresh: null as string | null, expires: long.expires_in ?? 5184000, refreshExpires: null as number | null, scopes: ["instagram_business_basic","instagram_business_content_publishing"], tokenType: "bearer", metadata: { account_type: profile.account_type ?? null, avatar_url: null } };
+  return { platform: "instagram" as const, externalId: String(profile.user_id), username: profile.username ?? "", displayName: profile.username ?? "Instagram Newton BC", access: long.access_token, refresh: null as string | null, expires: long.expires_in ?? 5184000, refreshExpires: null as number | null, scopes: ["instagram_business_basic","instagram_business_content_publish"], tokenType: "bearer", metadata: { account_type: profile.account_type ?? null, avatar_url: null } };
 }
 async function exchangeTikTok(code: string) {
   const body = new URLSearchParams({
@@ -204,32 +225,40 @@ async function refreshDue() {
   return results;
 }
 Deno.serve(async (req) => {
+  const origin = req.headers.get("origin");
+  if (req.method === "OPTIONS") {
+    if (!origin || !ALLOWED_ORIGINS.has(origin)) {
+      return new Response(null, { status: 403, headers: corsHeaders(origin) });
+    }
+    return new Response(null, { status: 204, headers: corsHeaders(origin) });
+  }
+  const respond = (data: unknown, status = 200) => json(data, status, origin);
   const url = new URL(req.url);
   if (req.method === "GET" && (url.searchParams.has("code") || url.searchParams.has("error") || url.searchParams.has("state"))) {
     if (url.searchParams.has("error")) return redirect("/admin/social-media?oauth=cancelled");
     return handleCallback(url);
   }
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (req.method !== "POST") return respond({ error: "Method not allowed" }, 405);
   try {
     const body = await req.json().catch(() => ({}));
     if (body.action === "start") {
       const user = await authenticatedAdmin(req);
-      if (body.platform !== "instagram" && body.platform !== "tiktok") return json({ error: "Platform tidak valid." }, 400);
-      return json({ authorization_url: await start(body.platform, user.id) });
+      if (body.platform !== "instagram" && body.platform !== "tiktok") return respond({ error: "Platform tidak valid." }, 400);
+      return respond({ authorization_url: await start(body.platform, user.id) });
     }
     if (body.action === "refresh-due") {
       const bearer = req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
-      if (!bearer || bearer !== SERVICE_KEY) return json({ error: "Unauthorized" }, 401);
+      if (!bearer || bearer !== SERVICE_KEY) return respond({ error: "Unauthorized" }, 401);
       const results = await refreshDue();
-      return json({ success: true, checked: results.length, results });
+      return respond({ success: true, checked: results.length, results });
     }
     if (body.action === "refresh") {
       const user = await authenticatedAdmin(req);
       await refreshOne(String(body.account_id ?? ""));
-      return json({ success: true, requested_by: user.id });
+      return respond({ success: true, requested_by: user.id });
     }
-    return json({ error: "Action tidak dikenal." }, 400);
+    return respond({ error: "Action tidak dikenal." }, 400);
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "OAuth error" }, 400);
+    return respond({ error: error instanceof Error ? error.message : "OAuth error" }, 400);
   }
 });
