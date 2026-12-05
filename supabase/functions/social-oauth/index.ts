@@ -74,11 +74,17 @@ async function start(platform: Platform, userId: string) {
   let authUrl: URL;
   if (platform === "instagram") {
     const clientId = required("META_APP_ID");
-    authUrl = new URL("https://www.instagram.com/oauth/authorize");
+    const configId = Deno.env.get("META_LOGIN_CONFIG_ID") ?? "1686731106334763";
+    authUrl = new URL("https://www.facebook.com/dialog/oauth");
     authUrl.search = new URLSearchParams({
-      client_id: clientId, redirect_uri: REDIRECT_URI, response_type: "code",
-      scope: "instagram_business_basic,instagram_business_content_publish", state,
-      enable_fb_login: "0", force_authentication: "1",
+      client_id: clientId,
+      config_id: configId,
+      display: "popup",
+      override_default_response_type: "true",
+      redirect_uri: REDIRECT_URI,
+      response_type: "code",
+      state,
+      prompt: "login",
     }).toString();
   } else {
     authUrl = new URL("https://www.tiktok.com/v2/auth/authorize/");
@@ -90,26 +96,53 @@ async function start(platform: Platform, userId: string) {
   return authUrl.toString();
 }
 async function exchangeInstagram(code: string) {
-  const body = new URLSearchParams({
-    client_id: required("META_APP_ID"), client_secret: required("META_APP_SECRET"),
-    grant_type: "authorization_code", redirect_uri: REDIRECT_URI, code,
-  });
-  const shortRes = await fetch("https://api.instagram.com/oauth/access_token", { method: "POST", body });
-  const short = await shortRes.json();
-  if (!shortRes.ok || short.error_type || !short.access_token) throw new Error(short.error_message ?? "Pertukaran token Instagram gagal.");
-  const longUrl = new URL("https://graph.instagram.com/access_token");
-  longUrl.search = new URLSearchParams({
-    grant_type: "ig_exchange_token", client_secret: required("META_APP_SECRET"), access_token: short.access_token,
+  const graphVersion = Deno.env.get("META_GRAPH_API_VERSION") ?? "v26.0";
+  const tokenUrl = new URL("https://graph.facebook.com/" + graphVersion + "/oauth/access_token");
+  tokenUrl.search = new URLSearchParams({
+    client_id: required("META_APP_ID"),
+    client_secret: required("META_APP_SECRET"),
+    redirect_uri: REDIRECT_URI,
+    code,
   }).toString();
-  const longRes = await fetch(longUrl);
-  const long = await longRes.json();
-  if (!longRes.ok || !long.access_token) throw new Error(long.error?.message ?? "Long-lived token Instagram gagal dibuat.");
-  const profileUrl = new URL("https://graph.instagram.com/me");
-  profileUrl.search = new URLSearchParams({ fields: "user_id,username,account_type", access_token: long.access_token }).toString();
-  const profileRes = await fetch(profileUrl);
-  const profile = await profileRes.json();
-  if (!profileRes.ok || !profile.user_id) throw new Error(profile.error?.message ?? "Profil Instagram tidak dapat dibaca.");
-  return { platform: "instagram" as const, externalId: String(profile.user_id), username: profile.username ?? "", displayName: profile.username ?? "Instagram Newton BC", access: long.access_token, refresh: null as string | null, expires: long.expires_in ?? 5184000, refreshExpires: null as number | null, scopes: ["instagram_business_basic","instagram_business_content_publish"], tokenType: "bearer", metadata: { account_type: profile.account_type ?? null, avatar_url: null } };
+  const tokenRes = await fetch(tokenUrl);
+  const token = await tokenRes.json();
+  if (!tokenRes.ok || token.error || !token.access_token) {
+    throw new Error(token.error?.message ?? "Pertukaran authorization code Unified Login gagal.");
+  }
+
+  // Unified Login uses the Instagram asset granted in the saved Meta configuration.
+  const accountsUrl = new URL("https://graph.facebook.com/" + graphVersion + "/me/assigned_instagram_accounts");
+  accountsUrl.search = new URLSearchParams({
+    fields: "id,username,profile_picture_url,account_type",
+    access_token: token.access_token,
+  }).toString();
+  const accountsRes = await fetch(accountsUrl);
+  const accounts = await accountsRes.json();
+  if (!accountsRes.ok || accounts.error) {
+    throw new Error(accounts.error?.message ?? "Daftar akun Instagram yang ditetapkan tidak dapat dibaca. Periksa aset Instagram pada konfigurasi Unified Login.");
+  }
+  const account = Array.isArray(accounts.data) ? accounts.data[0] : null;
+  if (!account?.id) {
+    throw new Error("Tidak ada akun Instagram yang diberikan pada konfigurasi Unified Login. Pastikan akun Instagram Newton BC dipilih sebagai aset konfigurasi.");
+  }
+  return {
+    platform: "instagram" as const,
+    externalId: String(account.id),
+    username: account.username ?? "",
+    displayName: account.username ?? "Instagram Newton BC",
+    access: token.access_token,
+    refresh: null as string | null,
+    expires: token.expires_in ? Number(token.expires_in) : null,
+    refreshExpires: null as number | null,
+    scopes: ["instagram_basic","instagram_content_publish"],
+    tokenType: token.token_type ?? "bearer",
+    metadata: {
+      account_type: account.account_type ?? "BUSINESS",
+      avatar_url: account.profile_picture_url ?? null,
+      auth_flow: "facebook_login_for_business_unified",
+      token_lifetime: token.expires_in ? "expiring" : "non_expiring",
+    },
+  };
 }
 async function exchangeTikTok(code: string) {
   const body = new URLSearchParams({
@@ -152,7 +185,7 @@ async function saveTokens(data: Awaited<ReturnType<typeof exchangeTikTok>> | Awa
   const { error } = await admin.from("social_platform_connections").upsert({
     account_id: account.id, access_token_ciphertext: await encrypt(data.access),
     refresh_token_ciphertext: data.refresh ? await encrypt(data.refresh) : null,
-    encryption_version: "AES-256-GCM:v1", token_expires_at: new Date(Date.now() + Number(data.expires) * 1000).toISOString(),
+    encryption_version: "AES-256-GCM:v1", token_expires_at: data.expires ? new Date(Date.now() + Number(data.expires) * 1000).toISOString() : null,
     refresh_token_expires_at: data.refreshExpires ? new Date(Date.now() + Number(data.refreshExpires) * 1000).toISOString() : null,
     token_type: data.tokenType, scopes: data.scopes, connection_metadata: data.metadata,
     last_error: null, updated_at: new Date().toISOString(),
@@ -190,6 +223,9 @@ async function refreshOne(accountId: string) {
     token = await res.json();
     if (!res.ok || token.error || !token.access_token) throw new Error(token.error_description ?? "Refresh TikTok gagal.");
   } else {
+    if (connection.connection_metadata?.auth_flow === "facebook_login_for_business_unified") {
+      throw new Error("Token System User dari Unified Login tidak menggunakan mekanisme refresh Instagram lama.");
+    }
     const refreshUrl = new URL("https://graph.instagram.com/refresh_access_token");
     refreshUrl.search = new URLSearchParams({ grant_type: "ig_refresh_token", access_token: await decrypt(connection.access_token_ciphertext) }).toString();
     const res = await fetch(refreshUrl); token = await res.json();
