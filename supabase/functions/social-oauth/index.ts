@@ -90,7 +90,7 @@ async function start(platform: Platform, userId: string) {
     authUrl = new URL("https://www.tiktok.com/v2/auth/authorize/");
     authUrl.search = new URLSearchParams({
       client_key: required("TIKTOK_CLIENT_KEY"), redirect_uri: REDIRECT_URI,
-      response_type: "code", scope: "user.info.basic,video.publish", state,
+      response_type: "code", scope: "user.info.basic,video.upload", state,
     }).toString();
   }
   return authUrl.toString();
