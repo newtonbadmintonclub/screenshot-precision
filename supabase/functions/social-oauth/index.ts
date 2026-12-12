@@ -54,6 +54,11 @@ async function decrypt(value: string) {
   return new TextDecoder().decode(plain);
 }
 function required(name: string) { const value = Deno.env.get(name); if (!value) throw new Error("Secret " + name + " belum dikonfigurasi."); return value; }
+function tiktokCredential(kind: "CLIENT_KEY" | "CLIENT_SECRET") {
+  const environment = Deno.env.get("TIKTOK_ENVIRONMENT") ?? "production";
+  if (environment !== "sandbox" && environment !== "production") throw new Error("Environment TikTok tidak valid.");
+  return required(environment === "sandbox" ? "TIKTOK_SANDBOX_" + kind : "TIKTOK_" + kind);
+}
 async function authenticatedAdmin(req: Request) {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) throw new Error("Sesi admin tidak ditemukan.");
@@ -89,7 +94,7 @@ async function start(platform: Platform, userId: string) {
   } else {
     authUrl = new URL("https://www.tiktok.com/v2/auth/authorize/");
     authUrl.search = new URLSearchParams({
-      client_key: required("TIKTOK_CLIENT_KEY"), redirect_uri: REDIRECT_URI,
+      client_key: tiktokCredential("CLIENT_KEY"), redirect_uri: REDIRECT_URI,
       response_type: "code", scope: "user.info.basic,video.upload", state,
     }).toString();
   }
@@ -146,7 +151,7 @@ async function exchangeInstagram(code: string) {
 }
 async function exchangeTikTok(code: string) {
   const body = new URLSearchParams({
-    client_key: required("TIKTOK_CLIENT_KEY"), client_secret: required("TIKTOK_CLIENT_SECRET"),
+    client_key: tiktokCredential("CLIENT_KEY"), client_secret: tiktokCredential("CLIENT_SECRET"),
     code, grant_type: "authorization_code", redirect_uri: REDIRECT_URI,
   });
   const res = await fetch("https://open.tiktokapis.com/v2/oauth/token/", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body });
@@ -218,7 +223,7 @@ async function refreshOne(accountId: string) {
   if (account.platform === "tiktok") {
     if (!connection.refresh_token_ciphertext) throw new Error("Refresh token TikTok tidak tersedia; akun perlu dihubungkan ulang.");
     const refreshToken = await decrypt(connection.refresh_token_ciphertext);
-    const body = new URLSearchParams({ client_key: required("TIKTOK_CLIENT_KEY"), client_secret: required("TIKTOK_CLIENT_SECRET"), grant_type: "refresh_token", refresh_token: refreshToken });
+    const body = new URLSearchParams({ client_key: tiktokCredential("CLIENT_KEY"), client_secret: tiktokCredential("CLIENT_SECRET"), grant_type: "refresh_token", refresh_token: refreshToken });
     const res = await fetch("https://open.tiktokapis.com/v2/oauth/token/", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body });
     token = await res.json();
     if (!res.ok || token.error || !token.access_token) throw new Error(token.error_description ?? "Refresh TikTok gagal.");
