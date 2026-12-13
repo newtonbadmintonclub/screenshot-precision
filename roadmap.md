@@ -9,7 +9,7 @@
 - [x] Auth: Login/Daftar (email, Google, Lovable) + reset password
 - [x] Portal Player: Tiket & Mabar Saya (cancel & refund, oper slot), Notifikasi
 - [x] Menu Club Store di Dashboard Admin: katalog produk + pesanan (baca terverifikasi di database klub)
-- [ ] Aktifkan tulis Admin di database klub — jalankan newton-bc-admin-store-policies.sql di SQL Editor proyek klub
+- [ ] Aktifkan tulis Admin di database klub — jalankan newton-bc-admin-store-policies_v2.sql (tanpa baris komentar) di SQL Editor proyek klub
 - [ ] Checkout Club Store lewat keranjang Shopify — blocked: katalog Shopify masih kosong (0 produk)
 - [ ] Halaman store player: tombol tambah ke keranjang Shopify setelah katalog Shopify terisi
 - [ ] Later: Dashboard Admin (verifikasi transfer, setujui cancel/oper, promosi waiting list)
