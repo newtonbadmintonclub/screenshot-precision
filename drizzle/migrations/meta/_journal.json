@@ -15,6 +15,13 @@
       "when": 1795255123836,
       "tag": "0001_qris_payment_status",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797205805083,
+      "tag": "0002_admin_store_management",
+      "breakpoints": true
     }
   ]
 }

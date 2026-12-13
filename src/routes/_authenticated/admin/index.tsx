@@ -38,6 +38,7 @@ import { FinancePanel } from "@/components/admin/FinancePanel";
 import { InventoryPanel } from "@/components/admin/InventoryPanel";
 import { WaitingListPanel } from "@/components/admin/WaitingListPanel";
 import { MatchmakingPanel } from "@/components/admin/MatchmakingPanel";
+import { StorePanel } from "@/components/admin/StorePanel";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   head: () => ({
@@ -257,6 +258,8 @@ function AdminDashboardPage() {
             <FinancePanel />
           ) : activeSection === "inventory" ? (
             <InventoryPanel />
+          ) : activeSection === "store" ? (
+            <StorePanel />
           ) : activeSection === "overview" ? (
             <OverviewPanel
               cards={cards}
@@ -381,6 +384,7 @@ function SectionPlaceholder({ section, title, description, onBack }: { section: 
     inventory: "Catat perlengkapan klub, jumlah stok, kondisi, dan pergerakan inventaris.",
     store: "Kelola katalog produk, stok toko, pesanan, dan penjualan Club Store.",
     "ai-sync": "Sinkronisasi pesan omnichannel dengan bantuan AI.",
+    "social-media": "Kelola konten Instagram dan TikTok dari satu tempat.",
   };
   return (
     <Card className="rounded-2xl border-slate-200 bg-white shadow-sm">

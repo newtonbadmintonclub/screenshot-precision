@@ -26,6 +26,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           created_at?: string
@@ -79,6 +80,7 @@ export type Database = {
           whatsapp: string
           xendit_qr_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           channel?: string
@@ -146,6 +148,7 @@ export type Database = {
           title: string
           venue: string
         }
+        ComputedFields: never
         Insert: {
           address?: string
           base_filled?: number
@@ -190,6 +193,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -225,6 +229,7 @@ export type Database = {
           unit_price: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code?: string
           created_at?: string
@@ -277,6 +282,7 @@ export type Database = {
           sort_order: number
           stock: number
         }
+        ComputedFields: never
         Insert: {
           badge?: string | null
           category: string
@@ -314,6 +320,7 @@ export type Database = {
           updated_at: string
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string
@@ -338,6 +345,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -420,7 +428,7 @@ export type Database = {
         }
       }
       event_quota: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           event_id: string
           filled: number

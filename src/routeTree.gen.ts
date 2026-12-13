@@ -13,10 +13,13 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BrandKitRouteImport } from './routes/brand-kit'
+import { Route as DataDeletionRouteImport } from './routes/data-deletion'
 import { Route as JadwalRouteImport } from './routes/jadwal'
 import { Route as KomunitasRouteImport } from './routes/komunitas'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as StoreRouteImport } from './routes/store'
+import { Route as TermsOfServiceRouteImport } from './routes/terms-of-service'
 import { Route as AuthenticatedNotifikasiRouteImport } from './routes/_authenticated/notifikasi'
 import { Route as AuthenticatedTiketRouteImport } from './routes/_authenticated/tiket'
 import { Route as ProductHandleRouteImport } from './routes/product/$handle'
@@ -24,6 +27,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as ApiPublicXenditWebhookRouteImport } from './routes/api/public/xendit-webhook'
 import { Route as AuthenticatedAdminAiSyncIndexRouteImport } from './routes/_authenticated/admin/ai-sync/index'
 import { Route as AuthenticatedAdminAiSyncSetupRouteImport } from './routes/_authenticated/admin/ai-sync/setup'
+import { Route as AuthenticatedAdminSocialMediaIndexRouteImport } from './routes/_authenticated/admin/social-media/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -44,6 +48,11 @@ const BrandKitRoute = BrandKitRouteImport.update({
   path: '/brand-kit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DataDeletionRoute = DataDeletionRouteImport.update({
+  id: '/data-deletion',
+  path: '/data-deletion',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JadwalRoute = JadwalRouteImport.update({
   id: '/jadwal',
   path: '/jadwal',
@@ -54,6 +63,11 @@ const KomunitasRoute = KomunitasRouteImport.update({
   path: '/komunitas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy-policy',
+  path: '/privacy-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -62,6 +76,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const StoreRoute = StoreRouteImport.update({
   id: '/store',
   path: '/store',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsOfServiceRoute = TermsOfServiceRouteImport.update({
+  id: '/terms-of-service',
+  path: '/terms-of-service',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedNotifikasiRoute = AuthenticatedNotifikasiRouteImport.update({
@@ -101,15 +120,24 @@ const AuthenticatedAdminAiSyncSetupRoute =
     path: '/admin/ai-sync/setup',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminSocialMediaIndexRoute =
+  AuthenticatedAdminSocialMediaIndexRouteImport.update({
+    id: '/admin/social-media/',
+    path: '/admin/social-media/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/brand-kit': typeof BrandKitRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/jadwal': typeof JadwalRoute
   '/komunitas': typeof KomunitasRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/store': typeof StoreRoute
+  '/terms-of-service': typeof TermsOfServiceRoute
   '/notifikasi': typeof AuthenticatedNotifikasiRoute
   '/tiket': typeof AuthenticatedTiketRoute
   '/product/$handle': typeof ProductHandleRoute
@@ -117,15 +145,19 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/ai-sync/setup': typeof AuthenticatedAdminAiSyncSetupRoute
   '/admin/ai-sync/': typeof AuthenticatedAdminAiSyncIndexRoute
+  '/admin/social-media/': typeof AuthenticatedAdminSocialMediaIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/brand-kit': typeof BrandKitRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/jadwal': typeof JadwalRoute
   '/komunitas': typeof KomunitasRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/store': typeof StoreRoute
+  '/terms-of-service': typeof TermsOfServiceRoute
   '/notifikasi': typeof AuthenticatedNotifikasiRoute
   '/tiket': typeof AuthenticatedTiketRoute
   '/product/$handle': typeof ProductHandleRoute
@@ -133,6 +165,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/ai-sync/setup': typeof AuthenticatedAdminAiSyncSetupRoute
   '/admin/ai-sync': typeof AuthenticatedAdminAiSyncIndexRoute
+  '/admin/social-media': typeof AuthenticatedAdminSocialMediaIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -140,10 +173,13 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/brand-kit': typeof BrandKitRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/jadwal': typeof JadwalRoute
   '/komunitas': typeof KomunitasRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/store': typeof StoreRoute
+  '/terms-of-service': typeof TermsOfServiceRoute
   '/_authenticated/notifikasi': typeof AuthenticatedNotifikasiRoute
   '/_authenticated/tiket': typeof AuthenticatedTiketRoute
   '/product/$handle': typeof ProductHandleRoute
@@ -151,6 +187,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/ai-sync/setup': typeof AuthenticatedAdminAiSyncSetupRoute
   '/_authenticated/admin/ai-sync/': typeof AuthenticatedAdminAiSyncIndexRoute
+  '/_authenticated/admin/social-media/': typeof AuthenticatedAdminSocialMediaIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -158,10 +195,13 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/brand-kit'
+    | '/data-deletion'
     | '/jadwal'
     | '/komunitas'
+    | '/privacy-policy'
     | '/reset-password'
     | '/store'
+    | '/terms-of-service'
     | '/notifikasi'
     | '/tiket'
     | '/product/$handle'
@@ -169,15 +209,19 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/admin/ai-sync/setup'
     | '/admin/ai-sync/'
+    | '/admin/social-media/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/brand-kit'
+    | '/data-deletion'
     | '/jadwal'
     | '/komunitas'
+    | '/privacy-policy'
     | '/reset-password'
     | '/store'
+    | '/terms-of-service'
     | '/notifikasi'
     | '/tiket'
     | '/product/$handle'
@@ -185,16 +229,20 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin/ai-sync/setup'
     | '/admin/ai-sync'
+    | '/admin/social-media'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
     | '/brand-kit'
+    | '/data-deletion'
     | '/jadwal'
     | '/komunitas'
+    | '/privacy-policy'
     | '/reset-password'
     | '/store'
+    | '/terms-of-service'
     | '/_authenticated/notifikasi'
     | '/_authenticated/tiket'
     | '/product/$handle'
@@ -202,6 +250,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/'
     | '/_authenticated/admin/ai-sync/setup'
     | '/_authenticated/admin/ai-sync/'
+    | '/_authenticated/admin/social-media/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -209,10 +258,13 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   BrandKitRoute: typeof BrandKitRoute
+  DataDeletionRoute: typeof DataDeletionRoute
   JadwalRoute: typeof JadwalRoute
   KomunitasRoute: typeof KomunitasRoute
+  PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   StoreRoute: typeof StoreRoute
+  TermsOfServiceRoute: typeof TermsOfServiceRoute
   ProductHandleRoute: typeof ProductHandleRoute
   ApiPublicXenditWebhookRoute: typeof ApiPublicXenditWebhookRoute
 }
@@ -247,6 +299,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BrandKitRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/data-deletion': {
+      id: '/data-deletion'
+      path: '/data-deletion'
+      fullPath: '/data-deletion'
+      preLoaderRoute: typeof DataDeletionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/jadwal': {
       id: '/jadwal'
       path: '/jadwal'
@@ -261,6 +320,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KomunitasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy-policy': {
+      id: '/privacy-policy'
+      path: '/privacy-policy'
+      fullPath: '/privacy-policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -273,6 +339,13 @@ declare module '@tanstack/react-router' {
       path: '/store'
       fullPath: '/store'
       preLoaderRoute: typeof StoreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms-of-service': {
+      id: '/terms-of-service'
+      path: '/terms-of-service'
+      fullPath: '/terms-of-service'
+      preLoaderRoute: typeof TermsOfServiceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/notifikasi': {
@@ -324,6 +397,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminAiSyncSetupRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/social-media/': {
+      id: '/_authenticated/admin/social-media/'
+      path: '/admin/social-media'
+      fullPath: '/admin/social-media/'
+      preLoaderRoute: typeof AuthenticatedAdminSocialMediaIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -333,6 +413,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminAiSyncSetupRoute: typeof AuthenticatedAdminAiSyncSetupRoute
   AuthenticatedAdminAiSyncIndexRoute: typeof AuthenticatedAdminAiSyncIndexRoute
+  AuthenticatedAdminSocialMediaIndexRoute: typeof AuthenticatedAdminSocialMediaIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -341,6 +422,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminAiSyncSetupRoute: AuthenticatedAdminAiSyncSetupRoute,
   AuthenticatedAdminAiSyncIndexRoute: AuthenticatedAdminAiSyncIndexRoute,
+  AuthenticatedAdminSocialMediaIndexRoute:
+    AuthenticatedAdminSocialMediaIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -351,10 +434,13 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   BrandKitRoute: BrandKitRoute,
+  DataDeletionRoute: DataDeletionRoute,
   JadwalRoute: JadwalRoute,
   KomunitasRoute: KomunitasRoute,
+  PrivacyPolicyRoute: PrivacyPolicyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   StoreRoute: StoreRoute,
+  TermsOfServiceRoute: TermsOfServiceRoute,
   ProductHandleRoute: ProductHandleRoute,
   ApiPublicXenditWebhookRoute: ApiPublicXenditWebhookRoute,
 }
