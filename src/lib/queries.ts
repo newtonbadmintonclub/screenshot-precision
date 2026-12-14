@@ -18,6 +18,6 @@ export const shopifyProductByHandleQuery = (handle: string) =>
 export const shopifyClubIndexQuery = () =>
   queryOptions({
     queryKey: ["shopify", "club-index"],
-    queryFn: async () => indexByClubSlug(await fetchShopifyProducts(100, "tag:club*")),
+    queryFn: async () => indexByClubSlug(await fetchShopifyProducts(100)),
     staleTime: 60_000,
   });
