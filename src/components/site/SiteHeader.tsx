@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, LogOut, ShieldCheck, Ticket, UserRound } from "lucide-react";
 import { Logo } from "./Logo";
+import { CartDrawer } from "@/components/store/CartDrawer";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -68,6 +69,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex shrink-0 items-center gap-2">
+          <CartDrawer />
           {loading ? (
             <div className="h-10 w-24" />
           ) : user ? (

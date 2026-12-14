@@ -24,6 +24,7 @@ export interface ShopifyProductNode {
   description: string;
   handle: string;
   productType: string;
+  tags?: string[];
   priceRange: {
     minVariantPrice: ShopifyMoney;
   };
@@ -99,6 +100,7 @@ const PRODUCT_FIELDS = `
       currencyCode
     }
   }
+  tags
   images(first: 8) {
     edges {
       node {
@@ -301,4 +303,19 @@ export async function removeLineFromShopifyCart(
     return { success: false };
   }
   return { success: true };
+}
+/** Club catalog slug from a Shopify tag like "club:jersey-official-2026". */
+export function clubSlugOf(product: ShopifyProduct): string | null {
+  const tag = product.node.tags?.find((t) => t.startsWith("club:"));
+  return tag ? tag.slice(5) : null;
+}
+
+/** Map club product slugs to their Shopify twin (first match wins). */
+export function indexByClubSlug(products: ShopifyProduct[]): Record<string, ShopifyProduct> {
+  const out: Record<string, ShopifyProduct> = {};
+  for (const p of products) {
+    const slug = clubSlugOf(p);
+    if (slug && !out[slug]) out[slug] = p;
+  }
+  return out;
 }

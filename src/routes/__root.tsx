@@ -17,6 +17,7 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { MobileTabBar } from "@/components/site/MobileTabBar";
+import { useCartSync } from "@/hooks/useCartSync";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -130,6 +131,7 @@ function AuthSync() {
 }
 
 function RootComponent() {
+  useCartSync();
   const { queryClient } = Route.useRouteContext();
 
   return (

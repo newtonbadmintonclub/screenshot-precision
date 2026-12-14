@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { ShoppingBag } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { AddToCartDialog } from "./AddToCartDialog";
+import { shopifyClubIndexQuery } from "@/lib/queries";
+import type { ShopifyProduct } from "@/lib/shopify";
+import { ShoppingBag, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OrderDialog } from "./OrderDialog";
 import { formatRp } from "@/lib/brand";
@@ -9,6 +13,9 @@ import type { PublicProduct } from "@/lib/public.functions";
 export function ProductGrid({ products }: { products: PublicProduct[] }) {
   const [selected, setSelected] = useState<PublicProduct | null>(null);
   const [open, setOpen] = useState(false);
+  const [cartProduct, setCartProduct] = useState<ShopifyProduct | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const { data: shopIndex = {} } = useQuery({ ...shopifyClubIndexQuery(), retry: 1 });
   return (
     <>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -29,22 +36,37 @@ export function ProductGrid({ products }: { products: PublicProduct[] }) {
               <p className="eyebrow !text-[9px] text-teal">{p.category}</p>
               <h3 className="text-sm font-bold leading-snug text-navy sm:text-base">{p.name}</h3>
               <p className="mt-auto font-display text-lg font-extrabold text-navy">{formatRp(p.price)}</p>
-              <Button
-                variant="default"
-                size="sm"
-                className="w-full"
-                onClick={() => {
-                  setSelected(p);
-                  setOpen(true);
-                }}
-              >
-                <ShoppingBag /> Beli / Pesan
-              </Button>
+              {shopIndex[p.slug] ? (
+                <Button
+                  variant="cta"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    setCartProduct(shopIndex[p.slug] ?? null);
+                    setCartOpen(true);
+                  }}
+                >
+                  <ShoppingCart /> Tambah ke Keranjang
+                </Button>
+              ) : (
+                <Button
+                  variant="default"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    setSelected(p);
+                    setOpen(true);
+                  }}
+                >
+                  <ShoppingBag /> Beli / Pesan
+                </Button>
+              )}
             </div>
           </article>
         ))}
       </div>
       <OrderDialog product={selected} open={open} onOpenChange={setOpen} />
+      <AddToCartDialog product={cartProduct} open={cartOpen} onOpenChange={setCartOpen} />
     </>
   );
 }
