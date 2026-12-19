@@ -11,40 +11,44 @@ export const space = { inline: 4, stack: 8, item: 12, inset: 16, margin: 20, gro
 export const hairline = StyleSheet.hairlineWidth;
 
 // Hex mirror of the RGB channels in global.css — change a token in both places.
+// Idea: the club's match ticket — navy shield ink, a teal line, the orange feather only on Daftar. Motion: snap.
 export const palette = {
   light: {
-    background: "#f2f2f7",
-    foreground: "#000000",
+    background: "#f8fafc",
+    foreground: "#0f2544",
     card: "#ffffff",
-    cardForeground: "#000000",
-    primary: "#0040dd",
+    cardForeground: "#0f2544",
+    primary: "#0f2544",
     primaryForeground: "#ffffff",
-    secondary: "#e5e5ea",
-    secondaryForeground: "#000000",
-    muted: "#e5e5ea",
-    mutedForeground: "#5c5c61",
-    destructive: "#d70015",
+    secondary: "#e8edf3",
+    secondaryForeground: "#0f2544",
+    muted: "#e8edf3",
+    mutedForeground: "#51627a",
+    destructive: "#be1e1e",
     destructiveForeground: "#ffffff",
-    border: "#e7e7e8",
-    input: "#e5e5ea",
+    border: "#e1e7ee",
+    input: "#eaeff5",
   },
   dark: {
-    background: "#000000",
-    foreground: "#ffffff",
-    card: "#1c1c1e",
-    cardForeground: "#ffffff",
-    primary: "#409cff",
-    primaryForeground: "#000000",
-    secondary: "#2c2c2e",
-    secondaryForeground: "#ffffff",
-    muted: "#2c2c2e",
-    mutedForeground: "#98989d",
-    destructive: "#ff453a",
-    destructiveForeground: "#000000",
-    border: "#38383a",
-    input: "#2c2c2e",
+    background: "#081528",
+    foreground: "#f1f5f9",
+    card: "#10233f",
+    cardForeground: "#f1f5f9",
+    primary: "#4fd1dc",
+    primaryForeground: "#06202a",
+    secondary: "#17304f",
+    secondaryForeground: "#f1f5f9",
+    muted: "#17304f",
+    mutedForeground: "#9db0c7",
+    destructive: "#ff7a6e",
+    destructiveForeground: "#2a0a06",
+    border: "#1e3857",
+    input: "#17304f",
   },
 } as const;
+
+// The orange shuttle feather: the register action's fill, with navy ink on it in both appearances.
+export const brand = { navy: "#0f2544", orange: "#f27405", teal: "#0e9aa7" } as const;
 
 export type ColorScheme = keyof typeof palette;
 export type ThemeColors = (typeof palette)[ColorScheme];

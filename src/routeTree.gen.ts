@@ -24,6 +24,12 @@ import { Route as AuthenticatedNotifikasiRouteImport } from './routes/_authentic
 import { Route as AuthenticatedTiketRouteImport } from './routes/_authenticated/tiket'
 import { Route as ProductHandleRouteImport } from './routes/product/$handle'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
+import { Route as ApiPublicBookingsRouteImport } from './routes/api/public/bookings'
+import { Route as ApiPublicEventsRouteImport } from './routes/api/public/events'
+import { Route as ApiPublicLinksRouteImport } from './routes/api/public/links'
+import { Route as ApiPublicProductsRouteImport } from './routes/api/public/products'
+import { Route as ApiPublicProfileRouteImport } from './routes/api/public/profile'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as ApiPublicXenditWebhookRouteImport } from './routes/api/public/xendit-webhook'
 import { Route as AuthenticatedAdminAiSyncIndexRouteImport } from './routes/_authenticated/admin/ai-sync/index'
 import { Route as AuthenticatedAdminAiSyncSetupRouteImport } from './routes/_authenticated/admin/ai-sync/setup'
@@ -103,6 +109,36 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicBookingsRoute = ApiPublicBookingsRouteImport.update({
+  id: '/api/public/bookings',
+  path: '/api/public/bookings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicEventsRoute = ApiPublicEventsRouteImport.update({
+  id: '/api/public/events',
+  path: '/api/public/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicLinksRoute = ApiPublicLinksRouteImport.update({
+  id: '/api/public/links',
+  path: '/api/public/links',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProductsRoute = ApiPublicProductsRouteImport.update({
+  id: '/api/public/products',
+  path: '/api/public/products',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProfileRoute = ApiPublicProfileRouteImport.update({
+  id: '/api/public/profile',
+  path: '/api/public/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicXenditWebhookRoute = ApiPublicXenditWebhookRouteImport.update({
   id: '/api/public/xendit-webhook',
   path: '/api/public/xendit-webhook',
@@ -141,6 +177,12 @@ export interface FileRoutesByFullPath {
   '/notifikasi': typeof AuthenticatedNotifikasiRoute
   '/tiket': typeof AuthenticatedTiketRoute
   '/product/$handle': typeof ProductHandleRoute
+  '/api/public/bookings': typeof ApiPublicBookingsRoute
+  '/api/public/events': typeof ApiPublicEventsRoute
+  '/api/public/links': typeof ApiPublicLinksRoute
+  '/api/public/products': typeof ApiPublicProductsRoute
+  '/api/public/profile': typeof ApiPublicProfileRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/xendit-webhook': typeof ApiPublicXenditWebhookRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/ai-sync/setup': typeof AuthenticatedAdminAiSyncSetupRoute
@@ -161,6 +203,12 @@ export interface FileRoutesByTo {
   '/notifikasi': typeof AuthenticatedNotifikasiRoute
   '/tiket': typeof AuthenticatedTiketRoute
   '/product/$handle': typeof ProductHandleRoute
+  '/api/public/bookings': typeof ApiPublicBookingsRoute
+  '/api/public/events': typeof ApiPublicEventsRoute
+  '/api/public/links': typeof ApiPublicLinksRoute
+  '/api/public/products': typeof ApiPublicProductsRoute
+  '/api/public/profile': typeof ApiPublicProfileRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/xendit-webhook': typeof ApiPublicXenditWebhookRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/ai-sync/setup': typeof AuthenticatedAdminAiSyncSetupRoute
@@ -183,6 +231,12 @@ export interface FileRoutesById {
   '/_authenticated/notifikasi': typeof AuthenticatedNotifikasiRoute
   '/_authenticated/tiket': typeof AuthenticatedTiketRoute
   '/product/$handle': typeof ProductHandleRoute
+  '/api/public/bookings': typeof ApiPublicBookingsRoute
+  '/api/public/events': typeof ApiPublicEventsRoute
+  '/api/public/links': typeof ApiPublicLinksRoute
+  '/api/public/products': typeof ApiPublicProductsRoute
+  '/api/public/profile': typeof ApiPublicProfileRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/xendit-webhook': typeof ApiPublicXenditWebhookRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/ai-sync/setup': typeof AuthenticatedAdminAiSyncSetupRoute
@@ -205,6 +259,12 @@ export interface FileRouteTypes {
     | '/notifikasi'
     | '/tiket'
     | '/product/$handle'
+    | '/api/public/bookings'
+    | '/api/public/events'
+    | '/api/public/links'
+    | '/api/public/products'
+    | '/api/public/profile'
+    | '/api/public/version'
     | '/api/public/xendit-webhook'
     | '/admin/'
     | '/admin/ai-sync/setup'
@@ -225,6 +285,12 @@ export interface FileRouteTypes {
     | '/notifikasi'
     | '/tiket'
     | '/product/$handle'
+    | '/api/public/bookings'
+    | '/api/public/events'
+    | '/api/public/links'
+    | '/api/public/products'
+    | '/api/public/profile'
+    | '/api/public/version'
     | '/api/public/xendit-webhook'
     | '/admin'
     | '/admin/ai-sync/setup'
@@ -246,6 +312,12 @@ export interface FileRouteTypes {
     | '/_authenticated/notifikasi'
     | '/_authenticated/tiket'
     | '/product/$handle'
+    | '/api/public/bookings'
+    | '/api/public/events'
+    | '/api/public/links'
+    | '/api/public/products'
+    | '/api/public/profile'
+    | '/api/public/version'
     | '/api/public/xendit-webhook'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/ai-sync/setup'
@@ -266,6 +338,12 @@ export interface RootRouteChildren {
   StoreRoute: typeof StoreRoute
   TermsOfServiceRoute: typeof TermsOfServiceRoute
   ProductHandleRoute: typeof ProductHandleRoute
+  ApiPublicBookingsRoute: typeof ApiPublicBookingsRoute
+  ApiPublicEventsRoute: typeof ApiPublicEventsRoute
+  ApiPublicLinksRoute: typeof ApiPublicLinksRoute
+  ApiPublicProductsRoute: typeof ApiPublicProductsRoute
+  ApiPublicProfileRoute: typeof ApiPublicProfileRoute
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   ApiPublicXenditWebhookRoute: typeof ApiPublicXenditWebhookRoute
 }
 
@@ -376,6 +454,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/bookings': {
+      id: '/api/public/bookings'
+      path: '/api/public/bookings'
+      fullPath: '/api/public/bookings'
+      preLoaderRoute: typeof ApiPublicBookingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/events': {
+      id: '/api/public/events'
+      path: '/api/public/events'
+      fullPath: '/api/public/events'
+      preLoaderRoute: typeof ApiPublicEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/links': {
+      id: '/api/public/links'
+      path: '/api/public/links'
+      fullPath: '/api/public/links'
+      preLoaderRoute: typeof ApiPublicLinksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/products': {
+      id: '/api/public/products'
+      path: '/api/public/products'
+      fullPath: '/api/public/products'
+      preLoaderRoute: typeof ApiPublicProductsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/profile': {
+      id: '/api/public/profile'
+      path: '/api/public/profile'
+      fullPath: '/api/public/profile'
+      preLoaderRoute: typeof ApiPublicProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/xendit-webhook': {
       id: '/api/public/xendit-webhook'
       path: '/api/public/xendit-webhook'
@@ -442,6 +562,12 @@ const rootRouteChildren: RootRouteChildren = {
   StoreRoute: StoreRoute,
   TermsOfServiceRoute: TermsOfServiceRoute,
   ProductHandleRoute: ProductHandleRoute,
+  ApiPublicBookingsRoute: ApiPublicBookingsRoute,
+  ApiPublicEventsRoute: ApiPublicEventsRoute,
+  ApiPublicLinksRoute: ApiPublicLinksRoute,
+  ApiPublicProductsRoute: ApiPublicProductsRoute,
+  ApiPublicProfileRoute: ApiPublicProfileRoute,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
   ApiPublicXenditWebhookRoute: ApiPublicXenditWebhookRoute,
 }
 export const routeTree = rootRouteImport

@@ -18,6 +18,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { MobileTabBar } from "@/components/site/MobileTabBar";
 import { useCartSync } from "@/hooks/useCartSync";
+import { registerOfflineSupport } from "@/lib/pwa-register";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -77,6 +78,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#0F2544" },
+      { name: "apple-mobile-web-app-title", content: "Newton BC" },
+      { name: "mobile-web-app-capable", content: "yes" },
       { title: "Newton Badminton Club Malang" },
       { name: "description", content: "Komunitas mabar bulutangkis di Kota Malang. Mabar No Pressure, Malang Semua Teman For Sure!" },
       { name: "author", content: "Newton Badminton Club Malang" },
@@ -94,6 +97,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -132,6 +137,9 @@ function AuthSync() {
 
 function RootComponent() {
   useCartSync();
+  useEffect(() => {
+    void registerOfflineSupport();
+  }, []);
   const { queryClient } = Route.useRouteContext();
 
   return (
