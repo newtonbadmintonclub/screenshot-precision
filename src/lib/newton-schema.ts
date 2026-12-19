@@ -211,7 +211,23 @@ type EventMatchPlayerRow = {
   team: string; position: number; created_at: string;
 };
 
+type BookingPaymentFields = {
+  payment_proof_path: string | null;
+  payment_proof_uploaded_at: string | null;
+  waitlist_offered_at: string | null;
+  waitlist_offer_expires_at: string | null;
+};
+
+type BaseBookingTable = Database["public"]["Tables"]["bookings"];
+
 type NewtonTables = {
+  // Live club database fields; retain generated booking foreign keys.
+  bookings: {
+    Row: BaseBookingTable["Row"] & BookingPaymentFields;
+    Insert: BaseBookingTable["Insert"] & Partial<BookingPaymentFields>;
+    Update: BaseBookingTable["Update"] & Partial<BookingPaymentFields>;
+    Relationships: BaseBookingTable["Relationships"];
+  };
   event_attendance: Table<EventAttendanceRow, WithDefaults<EventAttendanceRow, "event_id" | "booking_id">, Partial<EventAttendanceRow>>;
   event_match_plans: Table<EventMatchPlanRow, WithDefaults<EventMatchPlanRow, "event_id">, Partial<EventMatchPlanRow>>;
   event_matches: Table<EventMatchRow, WithDefaults<EventMatchRow, "plan_id" | "event_id" | "match_no" | "court">, Partial<EventMatchRow>>;
