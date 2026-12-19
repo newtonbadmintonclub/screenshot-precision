@@ -1,0 +1,34 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Newton Badminton Club",
+        "subtitle": "Jadwal mabar & tiket Malang",
+        "description": "Mau main bulu tangkis tanpa ribet? Newton Badminton Club Malang membantu kamu melihat jadwal main bareng dan mendaftar langsung dari ponsel.\n\nLihat mabar berikutnya begitu kamu membuka aplikasi. Butuh pilihan lain? Buka jadwal lainnya dan pilih sesi yang cocok untukmu.\n\nSaat mendaftar di sebuah jadwal, kamu bisa meminta nomor rekening kepada admin untuk pembayaran. Jika sebuah jadwal sudah tidak tersedia, aplikasi akan memberi tahu dan kamu bisa memilih jadwal lain.\n\nAplikasi ini juga punya tab tiket, toko klub dengan info stok, dan halaman akun untuk anggota Newton Badminton Club Malang.\n\nDownload, pilih jadwalmu, dan sampai jumpa di lapangan.",
+        "keywords": [
+          "bulutangkis",
+          "olahraga",
+          "lapangan",
+          "daftar",
+          "komunitas",
+          "anggota",
+          "klub",
+          "sesi",
+          "booking",
+          "store"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Newton Badminton Club",
+        "shortDescription": "Lihat jadwal mabar, daftar sesi, dan kelola tiket klub bulu tangkis di Malang.",
+        "fullDescription": "Newton Badminton Club Malang kini punya aplikasi untuk para anggotanya. Dari satu tempat, kamu bisa mengecek jadwal mabar bulu tangkis, mendaftar sesi, dan mengatur tiket tanpa perlu bertanya satu per satu.\n\nBeranda langsung menampilkan mabar berikutnya, sehingga kamu tahu kapan sesi terdekat. Jika ingin pilihan lain, buka bagian jadwal lainnya lalu pilih waktu yang paling cocok.\n\nSaat mendaftar, kamu dapat meminta nomor rekening kepada admin untuk pembayaran. Kalau jadwal yang dipilih sudah tidak tersedia, aplikasi memberi tahu dan mengarahkanmu memilih jadwal lain.\n\nFitur utama:\n- Jadwal mabar berikutnya di halaman utama\n- Daftar jadwal lainnya untuk dipilih\n- Pendaftaran sesi dengan opsi meminta rekening admin\n- Tab tiket untuk anggota\n- Toko klub dengan informasi stok barang\n- Halaman akun dan proses masuk\n\nCocok untuk pemain yang ingin rutin berolahraga bersama komunitas di Malang. Unduh aplikasinya, pilih sesi favoritmu, dan siapkan raket untuk main bareng."
+      }
+    }
+  }
+}
