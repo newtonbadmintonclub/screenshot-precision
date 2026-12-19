@@ -49,3 +49,25 @@ describe("contact & redirects", () => {
     expect(safeRedirect("/jadwal")).toBe("/jadwal");
   });
 });
+
+describe("ticket actions (website and phone app)", () => {
+  const now = new Date("2026-11-21T10:00:00Z");
+  it("a transfer ticket awaiting verification can upload proof, be handed over, or ask for a refund", async () => {
+    const { ticketActions } = await import("@/lib/booking-status");
+    expect(ticketActions("pending_verification", "transfer", null, now)).toEqual({
+      canCancel: true,
+      cancelIsInstant: false,
+      canSwap: true,
+      canUploadProof: true,
+    });
+  });
+  it("a waiting-list entry is cancelled at once and cannot be handed over", async () => {
+    const { ticketActions } = await import("@/lib/booking-status");
+    expect(ticketActions("waiting_list", null, null, now)).toMatchObject({ canCancel: true, cancelIsInstant: true, canSwap: false, canUploadProof: false });
+  });
+  it("an expired QRIS hold and a cancelled ticket offer nothing", async () => {
+    const { ticketActions } = await import("@/lib/booking-status");
+    expect(ticketActions("awaiting_payment", "qris", "2026-11-21T09:59:00Z", now)).toMatchObject({ canCancel: false, canSwap: false });
+    expect(ticketActions("cancelled", "transfer", null, now)).toMatchObject({ canCancel: false, canSwap: false, canUploadProof: false });
+  });
+});

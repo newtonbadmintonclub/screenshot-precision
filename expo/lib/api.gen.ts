@@ -23,6 +23,19 @@ export function createBooking(input: CreateBookingInput): Promise<CreateBookingO
   return api.post<CreateBookingOutput>(`/api/public/bookings`, input);
 }
 
+export interface CreateProofUploadInput {
+  id: string;
+  contentType: "image/jpeg" | "image/png";
+}
+export interface CreateProofUploadOutput {
+  path: string;
+  uploadUrl: string;
+}
+export function createProofUpload(input: CreateProofUploadInput): Promise<CreateProofUploadOutput> {
+  const { id, ...rest } = input;
+  return api.post<CreateProofUploadOutput>(`/api/public/bookings/${encodeURIComponent(String(id))}/proof`, rest);
+}
+
 export interface DeleteMyAccountOutput {
   deleted: boolean;
 }
@@ -85,10 +98,31 @@ export interface ListMyBookingsOutput {
     eventStartsAt: string | null;
     eventTimeSlots: string | null;
     eventVenue: string | null;
+    proofUploadedAt: string | null;
+    canCancel: boolean;
+    cancelIsInstant: boolean;
+    canSwap: boolean;
+    canUploadProof: boolean;
   }[];
 }
 export function listMyBookings(): Promise<ListMyBookingsOutput> {
   return api.get<ListMyBookingsOutput>(`/api/public/bookings`);
+}
+
+export interface ListMyOrdersOutput {
+  orders: {
+    id: string;
+    code: string;
+    productName: string;
+    quantity: number;
+    size: string | null;
+    total: number;
+    status: string;
+    createdAt: string;
+  }[];
+}
+export function listMyOrders(): Promise<ListMyOrdersOutput> {
+  return api.get<ListMyOrdersOutput>(`/api/public/orders`);
 }
 
 export interface ListProductsOutput {
@@ -107,4 +141,46 @@ export interface ListProductsOutput {
 }
 export function listProducts(): Promise<ListProductsOutput> {
   return api.get<ListProductsOutput>(`/api/public/products`);
+}
+
+export interface PlaceOrderInput {
+  productId: string;
+  quantity: number;
+  size?: string;
+  note?: string;
+}
+export interface PlaceOrderOutput {
+  code: string;
+  total: number;
+  whatsappUrl: string;
+}
+export function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderOutput> {
+  return api.post<PlaceOrderOutput>(`/api/public/orders`, input);
+}
+
+export interface RequestBookingChangeInput {
+  id: string;
+  type: "cancel" | "swap";
+  reason: string;
+  replacementName?: string;
+  replacementWhatsapp?: string;
+}
+export interface RequestBookingChangeOutput {
+  status: string;
+}
+export function requestBookingChange(input: RequestBookingChangeInput): Promise<RequestBookingChangeOutput> {
+  const { id, ...rest } = input;
+  return api.post<RequestBookingChangeOutput>(`/api/public/bookings/${encodeURIComponent(String(id))}/change`, rest);
+}
+
+export interface SubmitTransferProofInput {
+  id: string;
+  path: string;
+}
+export interface SubmitTransferProofOutput {
+  uploaded: boolean;
+}
+export function submitTransferProof(input: SubmitTransferProofInput): Promise<SubmitTransferProofOutput> {
+  const { id, ...rest } = input;
+  return api.put<SubmitTransferProofOutput>(`/api/public/bookings/${encodeURIComponent(String(id))}/proof`, rest);
 }

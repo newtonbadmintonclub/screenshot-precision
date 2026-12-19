@@ -27,6 +27,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as ApiPublicBookingsRouteImport } from './routes/api/public/bookings'
 import { Route as ApiPublicEventsRouteImport } from './routes/api/public/events'
 import { Route as ApiPublicLinksRouteImport } from './routes/api/public/links'
+import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
 import { Route as ApiPublicProductsRouteImport } from './routes/api/public/products'
 import { Route as ApiPublicProfileRouteImport } from './routes/api/public/profile'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
@@ -34,6 +35,8 @@ import { Route as ApiPublicXenditWebhookRouteImport } from './routes/api/public/
 import { Route as AuthenticatedAdminAiSyncIndexRouteImport } from './routes/_authenticated/admin/ai-sync/index'
 import { Route as AuthenticatedAdminAiSyncSetupRouteImport } from './routes/_authenticated/admin/ai-sync/setup'
 import { Route as AuthenticatedAdminSocialMediaIndexRouteImport } from './routes/_authenticated/admin/social-media/index'
+import { Route as ApiPublicBookingsIdChangeRouteImport } from './routes/api/public/bookings.$id.change'
+import { Route as ApiPublicBookingsIdProofRouteImport } from './routes/api/public/bookings.$id.proof'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -124,6 +127,11 @@ const ApiPublicLinksRoute = ApiPublicLinksRouteImport.update({
   path: '/api/public/links',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOrdersRoute = ApiPublicOrdersRouteImport.update({
+  id: '/api/public/orders',
+  path: '/api/public/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicProductsRoute = ApiPublicProductsRouteImport.update({
   id: '/api/public/products',
   path: '/api/public/products',
@@ -162,6 +170,18 @@ const AuthenticatedAdminSocialMediaIndexRoute =
     path: '/admin/social-media/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicBookingsIdChangeRoute =
+  ApiPublicBookingsIdChangeRouteImport.update({
+    id: '/$id/change',
+    path: '/$id/change',
+    getParentRoute: () => ApiPublicBookingsRoute,
+  } as any)
+const ApiPublicBookingsIdProofRoute =
+  ApiPublicBookingsIdProofRouteImport.update({
+    id: '/$id/proof',
+    path: '/$id/proof',
+    getParentRoute: () => ApiPublicBookingsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -177,9 +197,10 @@ export interface FileRoutesByFullPath {
   '/notifikasi': typeof AuthenticatedNotifikasiRoute
   '/tiket': typeof AuthenticatedTiketRoute
   '/product/$handle': typeof ProductHandleRoute
-  '/api/public/bookings': typeof ApiPublicBookingsRoute
+  '/api/public/bookings': typeof ApiPublicBookingsRouteWithChildren
   '/api/public/events': typeof ApiPublicEventsRoute
   '/api/public/links': typeof ApiPublicLinksRoute
+  '/api/public/orders': typeof ApiPublicOrdersRoute
   '/api/public/products': typeof ApiPublicProductsRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -188,6 +209,8 @@ export interface FileRoutesByFullPath {
   '/admin/ai-sync/setup': typeof AuthenticatedAdminAiSyncSetupRoute
   '/admin/ai-sync/': typeof AuthenticatedAdminAiSyncIndexRoute
   '/admin/social-media/': typeof AuthenticatedAdminSocialMediaIndexRoute
+  '/api/public/bookings/$id/change': typeof ApiPublicBookingsIdChangeRoute
+  '/api/public/bookings/$id/proof': typeof ApiPublicBookingsIdProofRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -203,9 +226,10 @@ export interface FileRoutesByTo {
   '/notifikasi': typeof AuthenticatedNotifikasiRoute
   '/tiket': typeof AuthenticatedTiketRoute
   '/product/$handle': typeof ProductHandleRoute
-  '/api/public/bookings': typeof ApiPublicBookingsRoute
+  '/api/public/bookings': typeof ApiPublicBookingsRouteWithChildren
   '/api/public/events': typeof ApiPublicEventsRoute
   '/api/public/links': typeof ApiPublicLinksRoute
+  '/api/public/orders': typeof ApiPublicOrdersRoute
   '/api/public/products': typeof ApiPublicProductsRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -214,6 +238,8 @@ export interface FileRoutesByTo {
   '/admin/ai-sync/setup': typeof AuthenticatedAdminAiSyncSetupRoute
   '/admin/ai-sync': typeof AuthenticatedAdminAiSyncIndexRoute
   '/admin/social-media': typeof AuthenticatedAdminSocialMediaIndexRoute
+  '/api/public/bookings/$id/change': typeof ApiPublicBookingsIdChangeRoute
+  '/api/public/bookings/$id/proof': typeof ApiPublicBookingsIdProofRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -231,9 +257,10 @@ export interface FileRoutesById {
   '/_authenticated/notifikasi': typeof AuthenticatedNotifikasiRoute
   '/_authenticated/tiket': typeof AuthenticatedTiketRoute
   '/product/$handle': typeof ProductHandleRoute
-  '/api/public/bookings': typeof ApiPublicBookingsRoute
+  '/api/public/bookings': typeof ApiPublicBookingsRouteWithChildren
   '/api/public/events': typeof ApiPublicEventsRoute
   '/api/public/links': typeof ApiPublicLinksRoute
+  '/api/public/orders': typeof ApiPublicOrdersRoute
   '/api/public/products': typeof ApiPublicProductsRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -242,6 +269,8 @@ export interface FileRoutesById {
   '/_authenticated/admin/ai-sync/setup': typeof AuthenticatedAdminAiSyncSetupRoute
   '/_authenticated/admin/ai-sync/': typeof AuthenticatedAdminAiSyncIndexRoute
   '/_authenticated/admin/social-media/': typeof AuthenticatedAdminSocialMediaIndexRoute
+  '/api/public/bookings/$id/change': typeof ApiPublicBookingsIdChangeRoute
+  '/api/public/bookings/$id/proof': typeof ApiPublicBookingsIdProofRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -262,6 +291,7 @@ export interface FileRouteTypes {
     | '/api/public/bookings'
     | '/api/public/events'
     | '/api/public/links'
+    | '/api/public/orders'
     | '/api/public/products'
     | '/api/public/profile'
     | '/api/public/version'
@@ -270,6 +300,8 @@ export interface FileRouteTypes {
     | '/admin/ai-sync/setup'
     | '/admin/ai-sync/'
     | '/admin/social-media/'
+    | '/api/public/bookings/$id/change'
+    | '/api/public/bookings/$id/proof'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -288,6 +320,7 @@ export interface FileRouteTypes {
     | '/api/public/bookings'
     | '/api/public/events'
     | '/api/public/links'
+    | '/api/public/orders'
     | '/api/public/products'
     | '/api/public/profile'
     | '/api/public/version'
@@ -296,6 +329,8 @@ export interface FileRouteTypes {
     | '/admin/ai-sync/setup'
     | '/admin/ai-sync'
     | '/admin/social-media'
+    | '/api/public/bookings/$id/change'
+    | '/api/public/bookings/$id/proof'
   id:
     | '__root__'
     | '/'
@@ -315,6 +350,7 @@ export interface FileRouteTypes {
     | '/api/public/bookings'
     | '/api/public/events'
     | '/api/public/links'
+    | '/api/public/orders'
     | '/api/public/products'
     | '/api/public/profile'
     | '/api/public/version'
@@ -323,6 +359,8 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/ai-sync/setup'
     | '/_authenticated/admin/ai-sync/'
     | '/_authenticated/admin/social-media/'
+    | '/api/public/bookings/$id/change'
+    | '/api/public/bookings/$id/proof'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -338,9 +376,10 @@ export interface RootRouteChildren {
   StoreRoute: typeof StoreRoute
   TermsOfServiceRoute: typeof TermsOfServiceRoute
   ProductHandleRoute: typeof ProductHandleRoute
-  ApiPublicBookingsRoute: typeof ApiPublicBookingsRoute
+  ApiPublicBookingsRoute: typeof ApiPublicBookingsRouteWithChildren
   ApiPublicEventsRoute: typeof ApiPublicEventsRoute
   ApiPublicLinksRoute: typeof ApiPublicLinksRoute
+  ApiPublicOrdersRoute: typeof ApiPublicOrdersRoute
   ApiPublicProductsRoute: typeof ApiPublicProductsRoute
   ApiPublicProfileRoute: typeof ApiPublicProfileRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
@@ -475,6 +514,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLinksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/orders': {
+      id: '/api/public/orders'
+      path: '/api/public/orders'
+      fullPath: '/api/public/orders'
+      preLoaderRoute: typeof ApiPublicOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/products': {
       id: '/api/public/products'
       path: '/api/public/products'
@@ -524,6 +570,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminSocialMediaIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/bookings/$id/change': {
+      id: '/api/public/bookings/$id/change'
+      path: '/$id/change'
+      fullPath: '/api/public/bookings/$id/change'
+      preLoaderRoute: typeof ApiPublicBookingsIdChangeRouteImport
+      parentRoute: typeof ApiPublicBookingsRoute
+    }
+    '/api/public/bookings/$id/proof': {
+      id: '/api/public/bookings/$id/proof'
+      path: '/$id/proof'
+      fullPath: '/api/public/bookings/$id/proof'
+      preLoaderRoute: typeof ApiPublicBookingsIdProofRouteImport
+      parentRoute: typeof ApiPublicBookingsRoute
+    }
   }
 }
 
@@ -549,6 +609,19 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ApiPublicBookingsRouteChildren {
+  ApiPublicBookingsIdChangeRoute: typeof ApiPublicBookingsIdChangeRoute
+  ApiPublicBookingsIdProofRoute: typeof ApiPublicBookingsIdProofRoute
+}
+
+const ApiPublicBookingsRouteChildren: ApiPublicBookingsRouteChildren = {
+  ApiPublicBookingsIdChangeRoute: ApiPublicBookingsIdChangeRoute,
+  ApiPublicBookingsIdProofRoute: ApiPublicBookingsIdProofRoute,
+}
+
+const ApiPublicBookingsRouteWithChildren =
+  ApiPublicBookingsRoute._addFileChildren(ApiPublicBookingsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -562,9 +635,10 @@ const rootRouteChildren: RootRouteChildren = {
   StoreRoute: StoreRoute,
   TermsOfServiceRoute: TermsOfServiceRoute,
   ProductHandleRoute: ProductHandleRoute,
-  ApiPublicBookingsRoute: ApiPublicBookingsRoute,
+  ApiPublicBookingsRoute: ApiPublicBookingsRouteWithChildren,
   ApiPublicEventsRoute: ApiPublicEventsRoute,
   ApiPublicLinksRoute: ApiPublicLinksRoute,
+  ApiPublicOrdersRoute: ApiPublicOrdersRoute,
   ApiPublicProductsRoute: ApiPublicProductsRoute,
   ApiPublicProfileRoute: ApiPublicProfileRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,

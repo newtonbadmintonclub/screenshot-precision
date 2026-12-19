@@ -42,6 +42,22 @@ export const ClubBooking = z.object({
   eventStartsAt: timestamp.nullable(),
   eventTimeSlots: z.string().nullable(),
   eventVenue: z.string().nullable(),
+  proofUploadedAt: timestamp.nullable(),
+  canCancel: z.boolean(),
+  cancelIsInstant: z.boolean(),
+  canSwap: z.boolean(),
+  canUploadProof: z.boolean(),
+});
+
+export const ClubOrder = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  productName: z.string(),
+  quantity: z.number(),
+  size: z.string().nullable(),
+  total: z.number(),
+  status: z.string(),
+  createdAt: timestamp,
 });
 
 export const PLAYER_LEVELS = ["Beginner", "Intermediate", "Advance"] as const;

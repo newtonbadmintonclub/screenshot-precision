@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { ClubBooking, PLAYER_LEVELS } from "@/lib/api-schemas/club";
-import { quotaState } from "@/lib/booking-status";
+import { quotaState, ticketActions, type BookingStatus } from "@/lib/booking-status";
 import { clubClientFor } from "@/lib/newton-api.server";
 
 const iso = (value: string | null | undefined) => (value ? new Date(value).toISOString() : null);
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/api/public/bookings")({
           const { data, error } = await clubClientFor(request)
             .from("bookings")
             .select(
-              "id,code,status,payment_method,waitlist_position,amount,player_name,created_at,events(title,starts_at,time_slots,venue)",
+              "id,code,status,payment_method,payment_expires_at,payment_proof_uploaded_at,waitlist_position,amount,player_name,created_at,events(title,starts_at,time_slots,venue)",
             )
             .eq("user_id", userId)
             .order("created_at", { ascending: false })
@@ -41,6 +41,8 @@ export const Route = createFileRoute("/api/public/bookings")({
                 eventStartsAt: iso(event?.starts_at),
                 eventTimeSlots: event?.time_slots ?? null,
                 eventVenue: event?.venue ?? null,
+                proofUploadedAt: iso(b.payment_proof_uploaded_at),
+                ...ticketActions(b.status as BookingStatus, b.payment_method, b.payment_expires_at),
               };
             }),
           };

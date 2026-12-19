@@ -39,3 +39,22 @@ export function quotaState(filled: number, quotaMax: number) {
   const remaining = Math.max(0, quotaMax - filled);
   return { pct, isFull, remaining, almostFull: !isFull && remaining <= 4 };
 }
+
+/** What a player may do with a ticket, on the website and in the phone app. */
+export function ticketActions(
+  status: BookingStatus,
+  paymentMethod: string | null,
+  paymentExpiresAt: string | null,
+  now = new Date(),
+) {
+  const expiredHold =
+    status === "awaiting_payment" && paymentExpiresAt !== null && new Date(paymentExpiresAt) <= now;
+  const can = canRequestChange(status);
+  return {
+    canCancel: can.cancel && !expiredHold,
+    // Unpaid holds and waiting-list entries are released at once; paid tickets go to Admin for a refund decision.
+    cancelIsInstant: status === "awaiting_payment" || status === "waiting_list",
+    canSwap: can.swap,
+    canUploadProof: status === "pending_verification" && paymentMethod === "transfer",
+  };
+}
