@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useEffect } from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
 
 import { LoadError, SkeletonRows } from "@/components/Screen";
@@ -7,6 +8,7 @@ import { Text } from "@/components/ui/Text";
 import { listEvents, type ListEventsOutput } from "@/lib/api.gen";
 import { dayParts, formatRp, slotsLeft } from "@/lib/format";
 import { readable } from "@/lib/layout";
+import { sampleEvents, useSampleData } from "@/lib/sample-data";
 import { symbolProps } from "@/lib/symbols";
 import { useTabInsets } from "@/lib/tab-insets";
 import { useThemeColors } from "@/lib/theme";
@@ -84,7 +86,13 @@ function SessionRow({ event, last }: { event: ClubEvent; last: boolean }) {
 
 export default function JadwalScreen() {
   const insets = useTabInsets();
-  const { data, error, loading, refreshing, refresh, retry } = useApi(listEvents, "Jadwal mabar");
+  const sample = useSampleData();
+  const { data, error, loading, refreshing, refresh, retry } = useApi(sample ? sampleEvents : listEvents, "Jadwal mabar");
+  // A screenshot link can switch sample data while this screen is already open.
+  useEffect(() => {
+    void retry();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sample]);
   const events = data?.events ?? [];
   const [next, ...rest] = events;
 
