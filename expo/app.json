@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Newtonbadmintonclub",
+    "slug": "p9e9a4f92e9ce411692e194783d431599",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "p9e9a4f92e9ce411692e194783d431599",
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "bundleIdentifier": "app.newtonbadmintonclub.dhpb8c"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "./plugins/lovable-android-min-sdk",
+      "expo-router",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-image",
+      "expo-font"
+    ],
+    "android": {
+      "package": "app.newtonbadmintonclub.dhpb8c"
+    }
+  }
+}
