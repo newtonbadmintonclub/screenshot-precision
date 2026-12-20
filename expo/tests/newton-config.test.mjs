@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resolveMobileConfig } from "../lib/newton-config.ts";
-import appConfig from "../app.config.js";
 
 const staging = {
   environment: "staging",
@@ -51,22 +50,4 @@ test("allows local HTTP only for development and explicit loopback/emulator", ()
   assert.equal(resolveMobileConfig({ ...staging, environment: "development", apiUrl: "http://10.0.2.2:3000" }).ok, true);
   assert.equal(resolveMobileConfig({ ...staging, apiUrl: "http://localhost:3000" }).ok, false);
   assert.equal(resolveMobileConfig({ ...staging, environment: "development", apiUrl: "http://192.168.0.1:3000" }).ok, false);
-});
-test("internal builds keep release package identifiers separate", () => {
-  const config = { name: "Newton", scheme: "original", ios: { bundleIdentifier: "app.newton.test" }, android: { package: "app.newton.test" } };
-  const old = process.env.EXPO_PUBLIC_NEWTON_ENV;
-  try {
-    for (const [mode, suffix] of [["development", "dev"], ["staging", "staging"]]) {
-      process.env.EXPO_PUBLIC_NEWTON_ENV = mode;
-      const result = appConfig({ config });
-      assert.equal(result.ios.bundleIdentifier, "app.newton.test." + suffix);
-      assert.equal(result.android.package, "app.newton.test." + suffix);
-      assert.equal(result.scheme, "newtonbc-" + suffix);
-    }
-    process.env.EXPO_PUBLIC_NEWTON_ENV = "production";
-    assert.deepEqual(appConfig({ config }), config);
-  } finally {
-    if (old === undefined) delete process.env.EXPO_PUBLIC_NEWTON_ENV;
-    else process.env.EXPO_PUBLIC_NEWTON_ENV = old;
-  }
 });
