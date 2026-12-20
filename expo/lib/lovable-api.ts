@@ -3,6 +3,7 @@ import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 import { API_VERSION } from "./lovable-api-version";
+import { mobileConfig } from "./newton-config.runtime";
 // Re-exported so app code that imported it from a first-release client keeps compiling.
 export { API_VERSION };
 
@@ -32,7 +33,7 @@ export class ApiError extends Error {
 export class BackendUnavailableError extends Error {
   constructor() {
     super(
-      "This preview has no backend address: EXPO_PUBLIC_LOVABLE_API_URL is unset. A draft preview cannot reach the backend; run the main project or a device build.",
+      "Konfigurasi backend Newton BC belum valid. Periksa environment aplikasi.",
     );
     this.name = "BackendUnavailableError";
   }
@@ -98,29 +99,29 @@ export function appVersion(): string {
 }
 
 export function isBackendAvailable(): boolean {
-  return Boolean(process.env.EXPO_PUBLIC_LOVABLE_API_URL);
+  return mobileConfig.ok;
 }
 
 export function apiBaseUrl(): string {
-  const baseUrl = process.env.EXPO_PUBLIC_LOVABLE_API_URL;
-  if (!baseUrl) throw new BackendUnavailableError();
-  return baseUrl.replace(/\/+$/, "");
+  if (!mobileConfig.ok) throw new BackendUnavailableError();
+  return mobileConfig.apiUrl;
 }
 
 async function send(path: string, init: RequestInit, versionCheckSeq?: number): Promise<Response> {
+  const baseUrl = apiBaseUrl();
   const headers = new Headers(init.headers);
   // Lovable's default before setup is "", which is not sent.
   if (API_VERSION) headers.set("API-Version", API_VERSION);
   headers.set("App-Version", appVersion());
   headers.set("App-Platform", Platform.OS);
   // No default: a missing label must stay distinguishable from device, store and preview.
-  const buildKind = process.env.EXPO_PUBLIC_LOVABLE_BUILD_KIND;
+  const buildKind = mobileConfig.ok ? mobileConfig.environment : undefined;
   if (buildKind) headers.set("App-Env", buildKind);
   else headers.delete("App-Env");
   const token = tokenProvider ? await tokenProvider() : null;
   if (token) headers.set("Authorization", "Bearer " + token);
   // A path without a leading slash would parse as URL userinfo and send the token to another host.
-  const response = await fetch(apiBaseUrl() + (path.startsWith("/") ? path : "/" + path), { ...init, headers });
+  const response = await fetch(baseUrl + (path.startsWith("/") ? path : "/" + path), { ...init, headers });
   if (response.status === 426) {
     // A version check that started before the last successful one answers for an older server state.
     if (versionCheckSeq !== undefined && versionCheckSeq < lastOkSeq) return response;

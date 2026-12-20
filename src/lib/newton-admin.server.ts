@@ -4,9 +4,10 @@ import type { NewtonDatabase } from "@/lib/newton-schema";
 import { keyFetch, newtonDbConfig } from "./newton-db";
 
 export function newtonAdmin() {
-  const { url } = newtonDbConfig();
-  const key = process.env["NEWTON_SUPABASE_SERVICE_ROLE_KEY"];
-  if (!key) throw new Error("NEWTON_SUPABASE_SERVICE_ROLE_KEY belum diatur");
+  const { url, environment } = newtonDbConfig();
+  const keyName = environment === "production" ? "NEWTON_SUPABASE_SERVICE_ROLE_KEY" : "NEWTON_STAGING_SUPABASE_SERVICE_ROLE_KEY";
+  const key = process.env[keyName];
+  if (!key) throw new Error(`${keyName} belum diatur`);
   return createClient<NewtonDatabase>(url, key, {
     global: { fetch: keyFetch(key) },
     auth: { storage: undefined, persistSession: false, autoRefreshToken: false },

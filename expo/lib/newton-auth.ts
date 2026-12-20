@@ -7,23 +7,29 @@ import { useEffect, useState } from "react";
 
 import { sessionStorage } from "./session-storage";
 
-const NEWTON_SUPABASE_URL = "https://urijsqkxagpmxxmfhwcv.supabase.co";
-const NEWTON_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_OfIkpPT2lefJq5wZRsVfKg_7jYDGi9M";
+import { mobileConfig } from "./newton-config.runtime";
 
 // New sb_* keys are opaque, not bearer tokens: send them as apikey only.
-const keyFetch: typeof fetch = (input, init) => {
+const keyFetch = (key: string): typeof fetch => (input, init) => {
   const headers = new Headers(init?.headers);
-  if (headers.get("Authorization") === `Bearer ${NEWTON_SUPABASE_PUBLISHABLE_KEY}`) headers.delete("Authorization");
-  headers.set("apikey", NEWTON_SUPABASE_PUBLISHABLE_KEY);
+  if (headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+  headers.set("apikey", key);
   return fetch(input, { ...init, headers });
 };
 
-const auth = createClient(NEWTON_SUPABASE_URL, NEWTON_SUPABASE_PUBLISHABLE_KEY, {
-  global: { fetch: keyFetch },
-  auth: { storage: sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
-}).auth;
+function createAuth() {
+  if (!mobileConfig.ok) return null;
+  const { supabaseUrl, publishableKey } = mobileConfig;
+  return createClient(supabaseUrl, publishableKey, {
+    global: { fetch: keyFetch(publishableKey) },
+    auth: { storage: sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  }).auth;
+}
+
+const auth = createAuth();
 
 export async function getAccessToken(): Promise<string | null> {
+  if (!auth) return null;
   const { data } = await auth.getSession();
   return data.session?.access_token ?? null;
 }
@@ -31,6 +37,10 @@ export async function getAccessToken(): Promise<string | null> {
 export function useSession() {
   const [state, setState] = useState<{ session: Session | null; loading: boolean }>({ session: null, loading: true });
   useEffect(() => {
+    if (!auth) {
+      setState({ session: null, loading: false });
+      return;
+    }
     let mounted = true;
     const { data } = auth.onAuthStateChange((_event, session) => {
       if (mounted) setState({ session, loading: false });
@@ -62,6 +72,7 @@ function plain(message: string | undefined) {
 }
 
 export async function signIn(email: string, password: string): Promise<string | null> {
+  if (!auth) return "Konfigurasi autentikasi Newton BC belum siap.";
   const { error } = await auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
   return error ? plain(error.message) : null;
 }
@@ -72,6 +83,7 @@ export async function signUp(
   password: string,
   fullName: string,
 ): Promise<{ error: string | null; needsConfirmation: boolean }> {
+  if (!auth) return { error: "Konfigurasi autentikasi Newton BC belum siap.", needsConfirmation: false };
   const { data, error } = await auth.signUp({
     email: email.trim().toLowerCase(),
     password,
@@ -82,5 +94,5 @@ export async function signUp(
 }
 
 export async function signOut() {
-  await auth.signOut({ scope: "local" });
+  await auth?.signOut({ scope: "local" });
 }
