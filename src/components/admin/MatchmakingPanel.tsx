@@ -1,3 +1,4 @@
+import { AttendanceScanner } from "./AttendanceScanner";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock3, Dices, RefreshCw, Search, Swords, Users, UserCheck } from "lucide-react";
@@ -132,13 +133,16 @@ export function MatchmakingPanel() {
     mutationFn: async (bookingId: string) => {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) throw userError ?? new Error("Sesi Admin tidak ditemukan.");
-      const { error } = await supabase.from("event_attendance").upsert({
-        event_id: eventId, booking_id: bookingId, status: "checked_in",
-        checked_in_at: new Date().toISOString(), checked_in_by: user.id,
-      }, { onConflict: "booking_id" });
-      if (error) throw error;
+      const values = { status: "checked_in" as const, checked_in_at: new Date().toISOString(), checked_in_by: user.id };
+      // Never overwrite the first check-in when two admins scan the same ticket.
+      const table = supabase.from("event_attendance");
+      const write = attendanceByBooking.get(bookingId)?.status === "no_show"
+        ? table.update(values).eq("event_id", eventId).eq("booking_id", bookingId).eq("status", "no_show")
+        : table.insert({ event_id: eventId, booking_id: bookingId, ...values });
+      const { error } = await write.select("id").single();
+      if (error) throw new Error(error.code === "23505" ? "Tiket sudah tercatat. Daftar diperbarui." : "Gagal mencatat kehadiran. Periksa status tiket dan izin Admin.");
     },
-    onSuccess: async () => {
+    onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: ["admin-event-attendance", eventId] });
     },
   });
@@ -191,7 +195,7 @@ export function MatchmakingPanel() {
           <CardTitle className="font-display text-lg text-[#142b4d]">Pilih jadwal mabar</CardTitle>
           <CardDescription>Pilih event yang sedang berjalan untuk mencatat kehadiran peserta.</CardDescription>
           <div className="flex flex-col gap-2 pt-2 sm:flex-row">
-            <select aria-label="Pilih jadwal mabar" value={eventId} onChange={(event) => { setEventId(event.target.value); setSeed(0); }} className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
+            <select disabled={checkIn.isPending || undoCheckIn.isPending} aria-label="Pilih jadwal mabar" value={eventId} onChange={(event) => { checkIn.reset(); setEventId(event.target.value); setSeed(0); }} className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
               <option value="">Pilih jadwal mabar...</option>
               {(events.data ?? []).map((event) => <option key={event.id} value={event.id}>{event.title} — {formatDate(event.starts_at)}</option>)}
             </select>
@@ -211,6 +215,9 @@ export function MatchmakingPanel() {
                 <div><h3 className="font-display text-base font-bold text-[#142b4d]">Presensi peserta</h3><p className="text-xs text-slate-500">Check-in dilakukan Admin saat pemain hadir di lokasi.</p></div>
                 <Badge variant="outline" className="border-teal-200 bg-teal-50 text-teal-800">{checkedCount} / {players.data?.length ?? 0} hadir</Badge>
               </div>
+              <AttendanceScanner key={eventId} players={players.data ?? []}
+                checked={new Set(checkedInPlayers.map(player => player.id))}
+                busy={checkIn.isPending || undoCheckIn.isPending} onCheckIn={id => checkIn.mutateAsync(id)} />
               {matchError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{matchError.message}</div>}
               <div className="overflow-x-auto rounded-xl border border-slate-100">
                 <table className="w-full min-w-[620px] text-left text-sm">
