@@ -190,7 +190,12 @@ export default function DaftarScreen() {
                 {event.filled} dari {event.quotaMax} slot terisi · {event.waitlist} antre
               </Text>
               {event.mapsUrl.startsWith("https://") ? (
-                <Button onPress={() => void Linking.openURL(event.mapsUrl)}>Buka peta</Button>
+                <Button
+                  className="mt-stack border border-[#91EBE7]"
+                  onPress={() => void Linking.openURL(event.mapsUrl)}
+                >
+                  Buka peta
+                </Button>
               ) : null}
             </View>
             {signedIn ? <SessionPlayers key={id} id={id} /> : null}

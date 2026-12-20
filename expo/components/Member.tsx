@@ -1,3 +1,4 @@
+import { SegmentedControl } from "@/components/native";
 import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "./ui/Text";
@@ -102,31 +103,28 @@ export function MemberPanel({
             onChangeText={phone}
           />
           <Text>Level bermain</Text>
-          <View className="flex-row flex-wrap gap-stack">
-            {levels.map((l) => (
-              <Button
-                key={l}
-                variant={level === l ? "default" : "tinted"}
-                accessibilityState={{ selected: level === l }}
-                onPress={() => choose(l)}
-              >
-                {l}
-              </Button>
-            ))}
+          <View className="py-stack">
+            <SegmentedControl
+              options={levels.map((value) => ({ label: value, value }))}
+              value={level}
+              onChange={choose}
+            />
           </View>
-          <Button disabled={busy} onPress={save}>
-            {busy ? "Menyimpan…" : "Simpan profil"}
-          </Button>
-          <Button
-            variant="ghost"
-            disabled={busy}
-            onPress={() => {
-              edit(false);
-              say("");
-            }}
-          >
-            Batal
-          </Button>
+          <View className="flex-row gap-stack">
+            <Button className="flex-1" disabled={busy} onPress={save}>
+              {busy ? "Menyimpan…" : "Simpan profil"}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onPress={() => {
+                edit(false);
+                say("");
+              }}
+            >
+              Batal
+            </Button>
+          </View>
         </View>
       ) : (
         <Button
