@@ -10,7 +10,7 @@ import { FlatList, Pressable, RefreshControl, View } from "react-native";
 
 import { LoadError, SkeletonRows } from "@/components/Screen";
 import { Text } from "@/components/ui/Text";
-import { listMyBookings, listEvents, type ListEventsOutput } from "@/lib/api.gen";
+import { getMyProfile, listMyBookings, listEvents, type ListEventsOutput } from "@/lib/api.gen";
 import { statusLabel, dayParts, formatRp, slotsLeft } from "@/lib/format";
 import { readable } from "@/lib/layout";
 import { sampleEvents, useSampleData } from "@/lib/sample-data";
@@ -142,6 +142,8 @@ export default function JadwalScreen() {
 function Schedule({ sample, signedIn }: { sample: boolean; signedIn: boolean }) {
   const insets = useTabInsets();
   const now = useTicketClock();
+  const profile = useApi(getMyProfile, "Profil", signedIn);
+  const first = profile.data?.fullName.trim().split(/\s+/)[0];
   const tickets = useApi(listMyBookings, "Tiket kamu", signedIn);
   const byEvent = activeByEvent(tickets.data?.bookings ?? [], now);
 
@@ -178,8 +180,12 @@ function Schedule({ sample, signedIn }: { sample: boolean; signedIn: boolean }) 
               style={{ width: 54, height: 54, borderRadius: 16 }}
             />
             <View className="flex-1">
-              <Text className="font-heading text-[18px]">Newton BC</Text>
-              <Text className="text-[13px] text-muted-foreground">Badminton Club • Malang</Text>
+              <Text className="font-heading text-[18px]" numberOfLines={1}>
+                {first ? "Halo, " + first + "!" : "Newton BC"}
+              </Text>
+              <Text className="text-[13px] text-muted-foreground">
+                {first ? "Newton BC • Malang" : "Badminton Club • Malang"}
+              </Text>
             </View>
             <Pressable
               accessibilityRole="button"

@@ -1,3 +1,4 @@
+import { MemberPanel } from "@/components/Member";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { symbolProps } from "@/lib/symbols";
 import * as WebBrowser from "expo-web-browser";
@@ -58,6 +59,10 @@ function Row({
 }
 
 export default function AkunScreen() {
+  const { session } = useSession();
+  return <Account key={session?.user.id ?? "guest"} />;
+}
+function Account() {
   const insets = useTabInsets();
   const toast = useToast();
   const { session, loading: sessionLoading } = useSession();
@@ -154,6 +159,11 @@ export default function AkunScreen() {
         </View>
       ) : null}
 
+      {signedIn && profile.data ? (
+        <View className="mx-margin">
+          <MemberPanel key={session?.user.id} profile={profile.data} refresh={profile.retry} />
+        </View>
+      ) : null}
       {!!links.error && !links.data && <LoadError message={links.error} onRetry={links.retry} />}
       <View className="mx-margin mt-margin overflow-hidden rounded-card bg-card">
         {links.data ? (

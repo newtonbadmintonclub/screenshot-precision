@@ -1,3 +1,5 @@
+import { SessionPlayers } from "@/components/Member";
+import { activeByEvent } from "@/lib/ticket-state";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } from "react-native";
@@ -7,7 +9,15 @@ import { LoadError, SkeletonRows } from "@/components/Screen";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { ApiError, createBooking, getAppLinks, getMyProfile, listEvents, type CreateBookingOutput } from "@/lib/api.gen";
+import {
+  ApiError,
+  listMyBookings,
+  createBooking,
+  getAppLinks,
+  getMyProfile,
+  listEvents,
+  type CreateBookingOutput,
+} from "@/lib/api.gen";
 import { formatRp, longDate, slotsLeft, statusLabel } from "@/lib/format";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -22,6 +32,8 @@ export default function DaftarScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, loading: sessionLoading } = useSession();
   const signedIn = Boolean(session);
+  const mine = useApi(listMyBookings, "Tiket", signedIn);
+  const existing = activeByEvent(mine.data?.bookings ?? [], Date.now()).get(id);
   const events = useApi(listEvents, "Jadwal mabar");
   const links = useApi(getAppLinks, "Tautan klub");
   const profile = useApi(getMyProfile, "Profil kamu", signedIn);
@@ -42,23 +54,32 @@ export default function DaftarScreen() {
     const saved = profile.data;
     setName((typed) => typed || saved.fullName);
     setWhatsapp((typed) => typed || saved.whatsapp);
-    if ((LEVELS as readonly string[]).includes(profile.data.level)) setLevel(profile.data.level as Level);
+    if ((LEVELS as readonly string[]).includes(profile.data.level))
+      setLevel(profile.data.level as Level);
     setPrefilled(true);
   }, [prefilled, profile.data]);
 
   async function submit() {
     if (!event) return;
     if (name.trim().length < 2) return setError("Tulis nama kamu, minimal 2 huruf.");
-    if (!/^[0-9+ -]{8,20}$/.test(whatsapp.trim())) return setError("Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.");
+    if (!/^[0-9+ -]{8,20}$/.test(whatsapp.trim()))
+      return setError("Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.");
     setBusy(true);
     setError(null);
     try {
-      const result = await createBooking({ eventId: event.id, playerName: name.trim(), whatsapp: whatsapp.trim(), level });
+      const result = await createBooking({
+        eventId: event.id,
+        playerName: name.trim(),
+        whatsapp: whatsapp.trim(),
+        level,
+      });
       success();
       setTicket(result);
     } catch (e) {
       setError(
-        e instanceof ApiError && e.status === 409 ? e.message : "Pendaftaran belum terkirim. Periksa koneksi lalu coba lagi.",
+        e instanceof ApiError && e.status === 409
+          ? e.message
+          : "Pendaftaran belum terkirim. Periksa koneksi lalu coba lagi.",
       );
     } finally {
       setBusy(false);
@@ -75,7 +96,10 @@ export default function DaftarScreen() {
       >
         <View className="rounded-hero bg-[#0F2544] p-margin dark:bg-[#10233F]">
           <Text className="text-[13px] font-semibold text-[#7FD6DE]">NEWTON BC</Text>
-          <Text accessibilityRole="header" className="mt-inline font-display text-[28px] leading-[34px] text-white">
+          <Text
+            accessibilityRole="header"
+            className="mt-inline font-display text-[28px] leading-[34px] text-white"
+          >
             {waiting ? "Kamu masuk waiting list" : "Kamu terdaftar"}
           </Text>
           <Text className="mt-stack text-[17px] leading-[22px] text-white">{event.title}</Text>
@@ -86,12 +110,15 @@ export default function DaftarScreen() {
             {ticket.code}
           </Text>
           <Text className="mt-inline text-[13px] text-[#B6C6DA]">
-            {waiting && ticket.waitlistPosition ? `Antrean no. ${ticket.waitlistPosition}` : statusLabel(ticket.status)}
+            {waiting && ticket.waitlistPosition
+              ? `Antrean no. ${ticket.waitlistPosition}`
+              : statusLabel(ticket.status)}
           </Text>
         </View>
         {!waiting ? (
           <Text className="pt-stack text-[15px] leading-[21px] text-muted-foreground">
-            Bayar {formatRp(ticket.amount)} lewat transfer. Nomor rekening dikirim Admin lewat WhatsApp.
+            Bayar {formatRp(ticket.amount)} lewat transfer. Nomor rekening dikirim Admin lewat
+            WhatsApp.
           </Text>
         ) : (
           <Text className="pt-stack text-[15px] leading-[21px] text-muted-foreground">
@@ -117,7 +144,10 @@ export default function DaftarScreen() {
   const full = event ? slotsLeft(event.filled, event.quotaMax).isFull : false;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
       <ScrollView
         className="flex-1 bg-background"
         contentInsetAdjustmentBehavior="automatic"
@@ -125,7 +155,9 @@ export default function DaftarScreen() {
         contentContainerStyle={[readable, { paddingVertical: space.margin, gap: space.item }]}
       >
         {events.loading ? <SkeletonRows count={3} /> : null}
-        {events.error && !event ? <LoadError message={events.error} onRetry={events.retry} /> : null}
+        {events.error && !event ? (
+          <LoadError message={events.error} onRetry={events.retry} />
+        ) : null}
         {!events.loading && !events.error && !event ? (
           <Text className="px-margin text-[15px] leading-[21px] text-muted-foreground">
             Jadwal ini sudah tidak tersedia. Pilih jadwal lain.
@@ -135,7 +167,10 @@ export default function DaftarScreen() {
         {event ? (
           <View className="gap-item px-margin">
             <View>
-              <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px] text-foreground">
+              <Text
+                accessibilityRole="header"
+                className="font-display text-[28px] leading-[34px] text-foreground"
+              >
                 {event.title}
               </Text>
               <Text className="mt-inline text-[17px] leading-[22px] text-foreground">
@@ -144,9 +179,21 @@ export default function DaftarScreen() {
               <Text className="text-[15px] leading-[21px] text-muted-foreground">
                 {event.venue}, {event.address}
               </Text>
-              <Text className="mt-stack font-heading text-[17px] text-foreground">{formatRp(event.price)}</Text>
+              <Text className="mt-stack font-heading text-[17px] text-foreground">
+                {formatRp(event.price)}
+              </Text>
             </View>
 
+            <View className="gap-stack rounded-card bg-[#0F2544] p-inset">
+              <Text className="font-heading text-white">{event.eventType}</Text>
+              <Text className="text-[#91EBE7]">
+                {event.filled} dari {event.quotaMax} slot terisi · {event.waitlist} antre
+              </Text>
+              {event.mapsUrl.startsWith("https://") ? (
+                <Button onPress={() => void Linking.openURL(event.mapsUrl)}>Buka peta</Button>
+              ) : null}
+            </View>
+            {signedIn ? <SessionPlayers key={id} id={id} /> : null}
             {sessionLoading ? <View className="h-[64px] rounded-control bg-muted" /> : null}
 
             {!sessionLoading && !signedIn ? (
@@ -158,11 +205,21 @@ export default function DaftarScreen() {
               </View>
             ) : null}
 
-            {signedIn ? (
+            {signedIn && mine.error ? (
+              <LoadError message={mine.error} onRetry={mine.retry} />
+            ) : signedIn && existing ? (
+              <Button
+                onPress={() =>
+                  router.navigate({ pathname: "/tiket", params: { eventId: id, filter: "active" } })
+                }
+              >
+                Lihat tiket
+              </Button>
+            ) : signedIn && mine.data ? (
               <View className="gap-item pt-inset">
                 <Input
-                  accessibilityLabel="Nama player"
-                  placeholder="Nama player"
+                  accessibilityLabel="Nama Pemain"
+                  placeholder="Nama Pemain"
                   value={name}
                   onChangeText={setName}
                   textContentType="name"
@@ -187,7 +244,9 @@ export default function DaftarScreen() {
                     ? "Sesi ini penuh. Kamu masuk waiting list dan dikabari kalau ada slot."
                     : "Pembayaran lewat transfer; Admin mengirim nomor rekening lewat WhatsApp."}
                 </Text>
-                {error ? <Text className="text-[15px] leading-[21px] text-destructive">{error}</Text> : null}
+                {error ? (
+                  <Text className="text-[15px] leading-[21px] text-destructive">{error}</Text>
+                ) : null}
                 <Pressable
                   accessibilityRole="button"
                   disabled={busy}

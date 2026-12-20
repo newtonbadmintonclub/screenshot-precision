@@ -1,13 +1,29 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { apiGet, apiHandlers } from "@/lib/api-route";
+import { apiPost, apiGet, apiHandlers } from "@/lib/api-route";
 import { ClubEvent } from "@/lib/api-schemas/club";
-import { clubClient } from "@/lib/newton-api.server";
+import { clubClient, clubClientFor } from "@/lib/newton-api.server";
 
 export const Route = createFileRoute("/api/public/events")({
   server: {
     handlers: apiHandlers(
+      apiPost({
+        name: "listSessionPlayers",
+        input: z.object({ eventId: z.uuid() }),
+        output: z.object({
+          players: z.array(
+            z.object({ initials: z.string(), skill: z.string().nullable(), is_me: z.boolean() }),
+          ),
+        }),
+        handler: async ({ input, request }) => {
+          const { data, error } = await clubClientFor(request).rpc("mobile_session_players", {
+            p_event: input.eventId,
+          });
+          if (error) throw error;
+          return { players: data ?? [] };
+        },
+      }),
       apiGet({
         name: "listEvents",
         public: true,
@@ -18,7 +34,9 @@ export const Route = createFileRoute("/api/public/events")({
           const [events, quota] = await Promise.all([
             sb
               .from("events")
-              .select("id,title,event_type,starts_at,time_slots,venue,address,maps_url,price,quota_max")
+              .select(
+                "id,title,event_type,starts_at,time_slots,venue,address,maps_url,price,quota_max",
+              )
               .gte("starts_at", since)
               .order("starts_at", { ascending: true })
               .order("id", { ascending: true })

@@ -1,3 +1,4 @@
+import { ProofUpload, TicketQR } from "@/components/TicketActions";
 import { archived, paymentExpired } from "@/lib/ticket-state";
 import { useTicketClock } from "@/lib/use-ticket-clock";
 import { useState } from "react";
@@ -22,7 +23,15 @@ type Booking = ListMyBookingsOutput["bookings"][number];
 const SETTLED = new Set(["confirmed"]);
 const CLOSED = new Set(["cancelled"]);
 
-function TicketRow({ booking, now }: { booking: Booking; now: number }) {
+function TicketRow({
+  booking,
+  now,
+  refresh,
+}: {
+  booking: Booking;
+  now: number;
+  refresh: () => Promise<void>;
+}) {
   const [expanded, setExpanded] = useState(false);
   const expired = paymentExpired(booking, now);
   const tone = SETTLED.has(booking.status)
@@ -77,8 +86,26 @@ function TicketRow({ booking, now }: { booking: Booking; now: number }) {
             {expanded ? "Tutup detail −" : "Lihat detail +"}
           </Text>
         </Pressable>
+        {!archived(booking, now) && booking.canUploadProof && !booking.proofUploadedAt ? (
+          <View className="pb-item">
+            <ProofUpload id={booking.id} refresh={refresh} />
+          </View>
+        ) : null}
         {expanded && (
           <View className="gap-stack pb-inset">
+            {booking.status === "confirmed" && !archived(booking, now) ? (
+              <TicketQR code={booking.code} />
+            ) : null}
+            {booking.eventId && !archived(booking, now) ? (
+              <Button
+                variant="tinted"
+                onPress={() =>
+                  router.push({ pathname: "/daftar/[id]", params: { id: booking.eventId! } })
+                }
+              >
+                Detail mabar dan Pemain
+              </Button>
+            ) : null}
             <Text>Pemain • {booking.playerName}</Text>
             {!!booking.paymentMethod && <Text>Pembayaran • {booking.paymentMethod}</Text>}
             {!!booking.proofUploadedAt && (
@@ -130,7 +157,7 @@ function TicketList({ signedIn, sessionLoading }: { signedIn: boolean; sessionLo
       refreshControl={
         signedIn ? <RefreshControl refreshing={refreshing} onRefresh={refresh} /> : undefined
       }
-      renderItem={({ item }) => <TicketRow booking={item} now={now} />}
+      renderItem={({ item }) => <TicketRow booking={item} now={now} refresh={retry} />}
       ListHeaderComponent={
         <View>
           <ScreenTitle>Tiket saya</ScreenTitle>
