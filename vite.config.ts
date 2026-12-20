@@ -13,6 +13,13 @@ import { VitePWA } from "vite-plugin-pwa";
 
 import { apiContractPlugin } from "./scripts/api-contract";
 
+// The Lovable preview runs in dev mode but gets no VITE_NEWTON_* values, and it must show the
+// live club database. Local development stays strict: without this marker an unset
+// VITE_NEWTON_ENV still refuses to fall back to the live database (src/lib/newton-db.ts).
+if (process.env["LOVABLE_SANDBOX"] && !process.env["VITE_NEWTON_ENV"]) {
+  process.env["VITE_NEWTON_ENV"] = "production";
+}
+
 // Offline support: registered only by src/lib/pwa-register.ts (never in dev or Lovable previews).
 const offline = VitePWA({
   outDir: "dist/client",
