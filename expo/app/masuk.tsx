@@ -1,13 +1,14 @@
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, useIsFocused } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 
+import { GoogleButton } from "@/components/GoogleButton";
 import { SegmentedControl } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { readable } from "@/lib/layout";
-import { signIn, signUp } from "@/lib/newton-auth";
+import { signIn, signInWithGoogle, signUp, useSession } from "@/lib/newton-auth";
 import { space } from "@/lib/theme";
 
 type Mode = "masuk" | "daftar";
@@ -20,6 +21,26 @@ export default function MasukScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
 
+  // One way out for every sign-in method: leave once a session exists and this screen is on top.
+  // (On Android the Google link briefly opens the callback route above this one.)
+  const { session } = useSession();
+  const focused = useIsFocused();
+  const left = useRef(false);
+  useEffect(() => {
+    if (!session || !focused || left.current) return;
+    left.current = true;
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  }, [session, focused]);
+
+  async function google() {
+    setBusy(true);
+    setMessage(null);
+    const error = await signInWithGoogle();
+    setBusy(false);
+    if (error) setMessage({ text: error, error: true });
+  }
+
   async function submit() {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setMessage({ text: "Tulis alamat email yang benar.", error: true });
     if (password.length < 6) return setMessage({ text: "Kata sandi minimal 6 karakter.", error: true });
@@ -29,8 +50,7 @@ export default function MasukScreen() {
     if (mode === "masuk") {
       const error = await signIn(email, password);
       setBusy(false);
-      if (error) return setMessage({ text: error, error: true });
-      router.back();
+      if (error) setMessage({ text: error, error: true });
       return;
     }
     const result = await signUp(email, password, name);
@@ -38,9 +58,8 @@ export default function MasukScreen() {
     if (result.error) return setMessage({ text: result.error, error: true });
     if (result.needsConfirmation) {
       setMode("masuk");
-      return setMessage({ text: "Akun dibuat. Buka email konfirmasi dari klub, lalu masuk di sini.", error: false });
+      setMessage({ text: "Akun dibuat. Buka email konfirmasi dari klub, lalu masuk di sini.", error: false });
     }
-    router.back();
   }
 
   return (
@@ -103,9 +122,14 @@ export default function MasukScreen() {
             {busy ? "Sebentar…" : mode === "masuk" ? "Masuk" : "Buat akun"}
           </Button>
         </View>
+        <View className="flex-row items-center gap-3 py-1">
+          <View className="h-px flex-1 bg-border" />
+          <Text className="text-[13px] leading-[18px] text-muted-foreground">atau</Text>
+          <View className="h-px flex-1 bg-border" />
+        </View>
+        <GoogleButton disabled={busy} onPress={() => void google()} />
         <Text className="text-[13px] leading-[18px] text-muted-foreground">
-          Akun ini sama dengan akun di website Newton BC. Daftar lewat Google di website? Buat kata sandi dulu lewat
-          "Lupa kata sandi" di website.
+          Akun ini sama dengan akun di website Newton BC — pakai email atau akun Google yang sama.
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>

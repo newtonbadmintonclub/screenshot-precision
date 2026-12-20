@@ -3,6 +3,8 @@
 import "react-native-url-polyfill/auto";
 
 import { createClient, type Session } from "@supabase/supabase-js";
+import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 
 import { sessionStorage } from "./session-storage";
@@ -22,7 +24,14 @@ function createAuth() {
   const { supabaseUrl, publishableKey } = mobileConfig;
   return createClient(supabaseUrl, publishableKey, {
     global: { fetch: keyFetch(publishableKey) },
-    auth: { storage: sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    // PKCE: Google returns a one-time code to the app, never the session itself.
+    auth: {
+      storage: sessionStorage,
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+      flowType: "pkce",
+    },
   }).auth;
 }
 
@@ -95,4 +104,53 @@ export async function signUp(
 
 export async function signOut() {
   await auth?.signOut({ scope: "local" });
+}
+
+// Google sign-in runs on the club's own Supabase project (the website uses the same provider there),
+// not on the Lovable-managed broker, which belongs to a different database.
+const exchanges = new Map<string, Promise<string | null>>();
+
+function first(value: string | string[] | undefined | null) {
+  return Array.isArray(value) ? value[0] : (value ?? undefined);
+}
+
+/**
+ * Turns the link Google sent back into a session. Returns an error message or null.
+ * Safe to call twice for one link: Android delivers it to both the sign-in screen and the callback route.
+ */
+export function finishGoogleSignIn(url: string): Promise<string | null> {
+  if (!auth) return Promise.resolve("Konfigurasi autentikasi Newton BC belum siap.");
+  const params = Linking.parse(url).queryParams ?? {};
+  const code = first(params["code"]);
+  if (!code) {
+    const denied = first(params["error"]) === "access_denied";
+    return Promise.resolve(denied ? null : "Masuk dengan Google belum berhasil. Coba lagi.");
+  }
+  const running = exchanges.get(code);
+  if (running) return running;
+  const exchange = auth
+    .exchangeCodeForSession(code)
+    .then(({ error }) => (error ? "Masuk dengan Google belum berhasil. Coba lagi." : null))
+    .catch(() => "Tidak ada koneksi. Coba lagi.");
+  exchanges.set(code, exchange);
+  return exchange;
+}
+
+/** Opens Google in the system browser. Returns an error message, or null when signed in or cancelled. */
+export async function signInWithGoogle(): Promise<string | null> {
+  if (!auth) return "Konfigurasi autentikasi Newton BC belum siap.";
+  try {
+    const redirectTo = Linking.createURL("oauth-callback");
+    const { data, error } = await auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: "select_account" } },
+    });
+    if (error || !data.url) return "Masuk dengan Google belum berhasil. Coba lagi.";
+    const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+    // Closed by the user, or Android handed the link to the callback route instead.
+    if (result.type !== "success") return null;
+    return await finishGoogleSignIn(result.url);
+  } catch {
+    return "Tidak ada koneksi. Coba lagi.";
+  }
 }
