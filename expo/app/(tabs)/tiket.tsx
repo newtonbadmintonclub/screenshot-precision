@@ -41,7 +41,7 @@ function TicketRow({ booking }: { booking: Booking }) {
             {longDate(booking.eventStartsAt)}, {booking.eventTimeSlots}
           </Text>
         ) : null}
-        {booking.eventVenue && (
+        {!!booking.eventVenue && (
           <Text className="text-[14px] text-[#D4E3F4]">{booking.eventVenue}</Text>
         )}
       </View>
@@ -75,8 +75,8 @@ function TicketRow({ booking }: { booking: Booking }) {
         {expanded && (
           <View className="gap-stack pb-inset">
             <Text>Pemain • {booking.playerName}</Text>
-            {booking.paymentMethod && <Text>Pembayaran • {booking.paymentMethod}</Text>}
-            {booking.proofUploadedAt && (
+            {!!booking.paymentMethod && <Text>Pembayaran • {booking.paymentMethod}</Text>}
+            {!!booking.proofUploadedAt && (
               <Text>Bukti diunggah • {longDate(booking.proofUploadedAt)}</Text>
             )}
           </View>

@@ -141,10 +141,10 @@ export default function AkunScreen() {
               <Text selectable className="text-[15px] text-white">
                 {profile.data.email ?? session?.user.email}
               </Text>
-              {profile.data.whatsapp && (
+              {!!profile.data.whatsapp && (
                 <Text className="text-[15px] text-white">WhatsApp {profile.data.whatsapp}</Text>
               )}
-              {profile.data.level && (
+              {!!profile.data.level && (
                 <Text className="mt-stack self-start rounded-full bg-white/15 px-item py-stack text-[14px] font-semibold text-white">
                   Level {profile.data.level}
                 </Text>
@@ -154,7 +154,7 @@ export default function AkunScreen() {
         </View>
       ) : null}
 
-      {links.error && !links.data && <LoadError message={links.error} onRetry={links.retry} />}
+      {!!links.error && !links.data && <LoadError message={links.error} onRetry={links.retry} />}
       <View className="mx-margin mt-margin overflow-hidden rounded-card bg-card">
         {links.data ? (
           <>
