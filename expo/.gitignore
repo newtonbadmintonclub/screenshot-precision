@@ -7,3 +7,8 @@ web-build/
 *.log
 .DS_Store
 .env*.local
+
+# Local and build environment files; only the template is tracked.
+.env
+.env.*
+!.env.example

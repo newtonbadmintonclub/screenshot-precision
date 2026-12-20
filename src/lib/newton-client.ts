@@ -3,11 +3,12 @@
 // points at the old Lovable Cloud instance.
 import { createClient } from "@supabase/supabase-js";
 import type { NewtonDatabase } from "@/lib/newton-schema";
-import { keyFetch, NEWTON_SUPABASE_PUBLISHABLE_KEY, NEWTON_SUPABASE_URL } from "./newton-db";
+import { keyFetch, newtonDbConfig } from "./newton-db";
 
 function create() {
-  return createClient<NewtonDatabase>(NEWTON_SUPABASE_URL, NEWTON_SUPABASE_PUBLISHABLE_KEY, {
-    global: { fetch: keyFetch(NEWTON_SUPABASE_PUBLISHABLE_KEY) },
+  const { url, publishableKey } = newtonDbConfig();
+  return createClient<NewtonDatabase>(url, publishableKey, {
+    global: { fetch: keyFetch(publishableKey) },
     auth: { persistSession: true, autoRefreshToken: true },
   });
 }

@@ -7,7 +7,8 @@ import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
 import { useLayoutEffect } from "react";
-import { Platform } from "react-native";
+import { Platform, Text, View } from "react-native";
+import { mobileConfig } from "../lib/newton-config.runtime";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { LovableApiGate } from "../components/lovable-api-gate";
@@ -75,6 +76,15 @@ export default function RootLayout() {
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
   if (!entranceReady || (!fontsLoaded && !fontsFailed)) return null;
+
+  if (!mobileConfig.ok) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", padding: 32, backgroundColor: "#F4F7FA" }}>
+        <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: "700", color: "#0F2544" }}>Konfigurasi aplikasi belum siap</Text>
+        <Text style={{ marginTop: 12, color: "#0F2544" }}>{mobileConfig.error}</Text>
+      </View>
+    );
+  }
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.

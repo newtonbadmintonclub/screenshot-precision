@@ -11,6 +11,7 @@ let on = false;
 /** Reads the link's switch and reports whether screens should show made-up records. */
 export function useSampleData(): boolean {
   const { "lovable-sample-data": flag } = useGlobalSearchParams<{ "lovable-sample-data"?: string }>();
+  if (!__DEV__) return false;
   if (flag === "1") on = true;
   if (flag === "0") on = false;
   return on;
