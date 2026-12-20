@@ -86,6 +86,8 @@ export function listEvents(): Promise<ListEventsOutput> {
 
 export interface ListMyBookingsOutput {
   bookings: {
+    eventId: string | null;
+    paymentExpiresAt: string | null;
     id: string;
     code: string;
     status: string;
@@ -143,6 +145,20 @@ export function listProducts(): Promise<ListProductsOutput> {
   return api.get<ListProductsOutput>(`/api/public/products`);
 }
 
+export interface ListSessionPlayersInput {
+  eventId: string;
+}
+export interface ListSessionPlayersOutput {
+  players: {
+    initials: string;
+    skill: string | null;
+    is_me: boolean;
+  }[];
+}
+export function listSessionPlayers(input: ListSessionPlayersInput): Promise<ListSessionPlayersOutput> {
+  return api.post<ListSessionPlayersOutput>(`/api/public/events`, input);
+}
+
 export interface PlaceOrderInput {
   productId: string;
   quantity: number;
@@ -183,4 +199,16 @@ export interface SubmitTransferProofOutput {
 export function submitTransferProof(input: SubmitTransferProofInput): Promise<SubmitTransferProofOutput> {
   const { id, ...rest } = input;
   return api.put<SubmitTransferProofOutput>(`/api/public/bookings/${encodeURIComponent(String(id))}/proof`, rest);
+}
+
+export interface UpdateMyProfileInput {
+  fullName: string;
+  whatsapp: string;
+  level: "Beginner" | "Intermediate" | "Advance";
+}
+export interface UpdateMyProfileOutput {
+  saved: boolean;
+}
+export function updateMyProfile(input: UpdateMyProfileInput): Promise<UpdateMyProfileOutput> {
+  return api.put<UpdateMyProfileOutput>(`/api/public/profile`, input);
 }

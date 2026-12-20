@@ -33,9 +33,7 @@ export function resolveNewtonDbConfig(input: DbInput) {
 
 export function newtonDbConfig() {
   return resolveNewtonDbConfig({
-    // Unset means the live club database: the Lovable preview and the published site get no
-    // VITE_NEWTON_* values. Staging and local development must opt in with VITE_NEWTON_ENV.
-    environment: import.meta.env["VITE_NEWTON_ENV"] || "production",
+    environment: import.meta.env["VITE_NEWTON_ENV"] || (import.meta.env.DEV ? "development" : "production"),
     url: import.meta.env["VITE_NEWTON_SUPABASE_URL"],
     publishableKey: import.meta.env["VITE_NEWTON_SUPABASE_PUBLISHABLE_KEY"],
   });

@@ -367,6 +367,7 @@ type NewtonTables = {
 };
 
 type NewtonFunctions = {
+  mobile_session_players: { Args: { p_event: string }; Returns: { initials: string; skill: string; is_me: boolean }[] };
   admin_save_event_match_plan: {
     Args: { _event_id: string; _matches: Array<{ court: string; team_a: string[]; team_b: string[] }>; _title?: string };
     Returns: string;

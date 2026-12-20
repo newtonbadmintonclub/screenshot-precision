@@ -322,6 +322,30 @@
             "items": {
               "type": "object",
               "properties": {
+                "eventId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "paymentExpiresAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "id": {
                   "type": "string",
                   "format": "uuid",
@@ -432,6 +456,8 @@
                 }
               },
               "required": [
+                "eventId",
+                "paymentExpiresAt",
                 "id",
                 "code",
                 "status",
@@ -614,6 +640,67 @@
       }
     },
     {
+      "name": "listSessionPlayers",
+      "method": "POST",
+      "path": "/api/public/events",
+      "file": "src/routes/api/public/events.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "eventId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "initials": {
+                  "type": "string"
+                },
+                "skill": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "is_me": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "initials",
+                "skill",
+                "is_me"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "players"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "placeOrder",
       "method": "POST",
       "path": "/api/public/orders",
@@ -762,27 +849,75 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "updateMyProfile",
+      "method": "PUT",
+      "path": "/api/public/profile",
+      "file": "src/routes/api/public/profile.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "whatsapp": {
+            "type": "string",
+            "pattern": "^([+]?[0-9]{8,15})?$"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "Beginner",
+              "Intermediate",
+              "Advance"
+            ]
+          }
+        },
+        "required": [
+          "fullName",
+          "whatsapp",
+          "level"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "saved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "saved"
+        ],
+        "additionalProperties": false
+      }
     }
   ],
   "sources": {
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/club.ts": "sha256:b9bad80625792dd34621b70183fbf222fd5235de3347c366489c2789f4b55224",
+    "src/lib/api-schemas/club.ts": "sha256:6c35460c9cdb9e60fd406add39533e6bb5d0c83ab7736e6105d49e929cefa0f0",
     "src/lib/booking-status.ts": "sha256:27d4b5a29489e659b8bd01769cdba4777f58682749a24b0edfd903ffaecde075",
     "src/lib/brand.ts": "sha256:ca4cc66f74f707748e63de3c4b950aa075fd42c301f74ea40e0c9dfa5541c3d9",
     "src/lib/newton-admin.server.ts": "sha256:61f2af1a9f90e1eb27a02937c286345f50e9d936d2c35da1c548c541315cb3cb",
     "src/lib/newton-api.server.ts": "sha256:55962e127b81099a9584d96b14cb93d9c6a5b0cd9bcb5daf9850c074eb54e916",
-    "src/lib/newton-db.ts": "sha256:51daf1351b38635da9ff99d4de21819d93e064c2a899893db5effea2cdb8b892",
+    "src/lib/newton-db.ts": "sha256:6a24db224f4b0f92002b3e3ec1800e268ce269f9717c42429f187ff00b75f95f",
     "src/lib/supabase-auth-api.server.ts": "sha256:e98da00ae68befe5fd9acc2e7774f8d6d67efeaf0e5268e9b4835e7901cf010f",
     "src/routes/api/public/bookings.$id.change.ts": "sha256:cc34abf9918f6ff6a74ce60cfb40c3a3f14e08d2605c95a4016215d8b508a065",
     "src/routes/api/public/bookings.$id.proof.ts": "sha256:e482da6f4a802904222f966e61a01272e9a06e146d092335b7451b48948b165f",
-    "src/routes/api/public/bookings.ts": "sha256:0ca07eeaf9401fbee5f024dc848a0062ab3d5e5e15f035b071993fee0654cdb4",
-    "src/routes/api/public/events.ts": "sha256:df12a8263260f3885f6f895adf066192d248569fa89280a73ebfa2b5641faeff",
+    "src/routes/api/public/bookings.ts": "sha256:de8ce7419949488a9c96dbf55a0e15cec1812121d04c7551580cd1511d998dc0",
+    "src/routes/api/public/events.ts": "sha256:65280b72f1c65e6a5f1ec679e9572a9bd9997b638b79cd97189cf52d35b6e1fa",
     "src/routes/api/public/links.ts": "sha256:2dd2f48a34b7efad24c65aef5eb3048e0d402e513a11888ca8429f6842468d43",
     "src/routes/api/public/orders.ts": "sha256:91bf2e8ba7ee615c69cbdfeb18f3628b0526ae53d3b21d239fdb0f06d99b1e06",
     "src/routes/api/public/products.ts": "sha256:76977670dbc615ea40ca44ff2ab5dda897dbc4bb9dcd7a4a871174839c12e211",
-    "src/routes/api/public/profile.ts": "sha256:d3efddf2f5c1f1f2b5d59c964db356f5625c315ef4fee27cd9ee139a66a72c8f",
+    "src/routes/api/public/profile.ts": "sha256:1cac7139ed6a3a75d0c6ce8ddd94f59d2f722249eb967cf2abb388df5bd73a7f",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
     "src/routes/api/public/xendit-webhook.ts": "sha256:4ec5d5372f06c86857328d90efc15b5f70432a967ac1edaae45b7b0c5d21afbc"
   }
