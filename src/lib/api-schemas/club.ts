@@ -30,6 +30,8 @@ export const ClubProduct = z.object({
 });
 
 export const ClubBooking = z.object({
+  eventId: z.uuid().nullable(),
+  paymentExpiresAt: timestamp.nullable(),
   id: z.uuid(),
   code: z.string(),
   status: z.string(),

@@ -86,6 +86,8 @@ export function listEvents(): Promise<ListEventsOutput> {
 
 export interface ListMyBookingsOutput {
   bookings: {
+    eventId: string | null;
+    paymentExpiresAt: string | null;
     id: string;
     code: string;
     status: string;

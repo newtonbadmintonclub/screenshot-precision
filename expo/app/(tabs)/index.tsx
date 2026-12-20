@@ -1,15 +1,17 @@
+import { useSession } from "@/lib/newton-auth";
+import { activeByEvent } from "@/lib/ticket-state";
+import { useTicketClock } from "@/lib/use-ticket-clock";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useEffect } from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
 
 import { LoadError, SkeletonRows } from "@/components/Screen";
 import { Text } from "@/components/ui/Text";
-import { listEvents, type ListEventsOutput } from "@/lib/api.gen";
-import { dayParts, formatRp, slotsLeft } from "@/lib/format";
+import { listMyBookings, listEvents, type ListEventsOutput } from "@/lib/api.gen";
+import { statusLabel, dayParts, formatRp, slotsLeft } from "@/lib/format";
 import { readable } from "@/lib/layout";
 import { sampleEvents, useSampleData } from "@/lib/sample-data";
 import { symbolProps } from "@/lib/symbols";
@@ -19,8 +21,11 @@ import { useApi } from "@/lib/use-api";
 
 type ClubEvent = ListEventsOutput["events"][number];
 
-const open = (event: ClubEvent) =>
-  router.push({ pathname: "/daftar/[id]", params: { id: event.id } });
+type EventProps = { event: ClubEvent; status?: string };
+const open = (event: ClubEvent, status?: string) =>
+  status
+    ? router.navigate({ pathname: "/tiket", params: { eventId: event.id, filter: "active" } })
+    : router.push({ pathname: "/daftar/[id]", params: { id: event.id } });
 
 function slotText(event: ClubEvent) {
   const { remaining, isFull } = slotsLeft(event.filled, event.quotaMax);
@@ -28,14 +33,14 @@ function slotText(event: ClubEvent) {
 }
 
 /** The next session, as the club's match ticket. */
-function NextSession({ event }: { event: ClubEvent }) {
+function NextSession({ event, status }: EventProps) {
   const date = dayParts(event.startsAt);
   const { share, isFull } = slotsLeft(event.filled, event.quotaMax);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${event.title}, ${date.weekday} ${date.day} ${date.month}, ${slotText(event)}. Daftar`}
-      onPress={() => open(event)}
+      accessibilityLabel={`${event.title}, ${date.weekday} ${date.day} ${date.month}, ${status ? statusLabel(status) + ". Lihat tiket" : slotText(event)}`}
+      onPress={() => open(event, status)}
       className="mx-margin overflow-hidden rounded-hero bg-[#0F2544] p-margin active:opacity-90 dark:bg-[#10233F]"
     >
       <Image
@@ -72,13 +77,15 @@ function NextSession({ event }: { event: ClubEvent }) {
           style={{ width: `${Math.min(100, Math.max(0, share * 100))}%` }}
         />
       </View>
-      <Text className="mt-stack text-[13px] text-[#B6C6DA]">{slotText(event)}</Text>
+      <Text className="mt-stack text-[13px] text-[#B6C6DA]">
+        {status ? statusLabel(status) : slotText(event)}
+      </Text>
 
       <View className="mt-margin flex-row flex-wrap items-center justify-between gap-item">
         <Text className="font-heading text-[22px] text-white">{formatRp(event.price)}</Text>
         <View className="min-h-[48px] min-w-[108px] items-center justify-center rounded-control bg-[#F27405] px-margin">
           <Text className="font-heading text-[17px] text-[#0F2544]">
-            {isFull ? "Waiting list" : "Daftar"}
+            {status ? "Lihat tiket" : isFull ? "Waiting list" : "Daftar"}
           </Text>
         </View>
       </View>
@@ -86,14 +93,14 @@ function NextSession({ event }: { event: ClubEvent }) {
   );
 }
 
-function SessionRow({ event }: { event: ClubEvent }) {
+function SessionRow({ event, status }: EventProps) {
   const colors = useThemeColors();
   const date = dayParts(event.startsAt);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${event.title}, ${date.weekday} ${date.day} ${date.month}, ${slotText(event)}`}
-      onPress={() => open(event)}
+      accessibilityLabel={`${event.title}, ${date.weekday} ${date.day} ${date.month}, ${status ? statusLabel(status) + ". Lihat tiket" : slotText(event)}`}
+      onPress={() => open(event, status)}
       className="min-h-[72px] flex-row items-center mx-margin gap-item rounded-card border border-border bg-card p-item mb-item active:bg-secondary"
     >
       <View className="w-[52px] items-center rounded-control bg-secondary py-stack">
@@ -110,7 +117,7 @@ function SessionRow({ event }: { event: ClubEvent }) {
           </Text>
           <Text className="text-[13px] text-muted-foreground">{event.venue}</Text>
           <Text className="mt-stack text-[13px] font-semibold text-foreground">
-            {slotText(event)}
+            {status ? statusLabel(status) + " · Lihat tiket" : slotText(event)}
           </Text>
         </View>
         <SymbolView
@@ -124,17 +131,25 @@ function SessionRow({ event }: { event: ClubEvent }) {
 }
 
 export default function JadwalScreen() {
-  const insets = useTabInsets();
   const sample = useSampleData();
+  const { session, loading } = useSession();
+  if (loading && !sample) return <SkeletonRows />;
+  const userId = sample ? undefined : session?.user.id;
+  return (
+    <Schedule key={sample ? "sample" : (userId ?? "guest")} sample={sample} signedIn={!!userId} />
+  );
+}
+function Schedule({ sample, signedIn }: { sample: boolean; signedIn: boolean }) {
+  const insets = useTabInsets();
+  const now = useTicketClock();
+  const tickets = useApi(listMyBookings, "Tiket kamu", signedIn);
+  const byEvent = activeByEvent(tickets.data?.bookings ?? [], now);
+
   const { data, error, loading, refreshing, refresh, retry } = useApi(
     sample ? sampleEvents : listEvents,
     "Jadwal mabar",
   );
-  // A screenshot link can switch sample data while this screen is already open.
-  useEffect(() => {
-    void retry();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sample]);
+  const waitingForTickets = signedIn && !tickets.data;
   const events = data?.events ?? [];
   const [next, ...rest] = events;
 
@@ -143,10 +158,18 @@ export default function JadwalScreen() {
       className="flex-1 bg-background"
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={[readable, insets]}
-      data={rest}
+      data={waitingForTickets ? [] : rest}
       keyExtractor={(event) => event.id}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-      renderItem={({ item }) => <SessionRow event={item} />}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing || tickets.refreshing}
+          onRefresh={() => {
+            void refresh();
+            if (signedIn) void tickets.refresh();
+          }}
+        />
+      }
+      renderItem={({ item }) => <SessionRow event={item} status={byEvent.get(item.id)?.status} />}
       ListHeaderComponent={
         <View>
           <View className="mx-margin mb-margin flex-row items-center gap-item">
@@ -170,7 +193,16 @@ export default function JadwalScreen() {
           <Text accessibilityRole="header" className="px-margin pb-item font-display text-[26px]">
             Mabar berikutnya
           </Text>
-          {next ? <NextSession event={next} /> : null}
+          {signedIn && tickets.error ? (
+            <LoadError message={tickets.error} onRetry={tickets.retry} />
+          ) : null}
+          {waitingForTickets ? (
+            tickets.error || loading ? null : (
+              <SkeletonRows count={1} />
+            )
+          ) : next ? (
+            <NextSession event={next} status={byEvent.get(next.id)?.status} />
+          ) : null}
           {loading ? <SkeletonRows /> : null}
           {error && !next ? <LoadError message={error} onRetry={retry} /> : null}
           {!loading && !error && !next ? (
@@ -178,7 +210,7 @@ export default function JadwalScreen() {
               Belum ada jadwal mabar. Jadwal baru dari Admin muncul di sini.
             </Text>
           ) : null}
-          {rest.length > 0 ? (
+          {!waitingForTickets && rest.length > 0 ? (
             <Text
               accessibilityRole="header"
               className="px-margin pb-item pt-group font-heading text-[17px] text-foreground"

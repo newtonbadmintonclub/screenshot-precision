@@ -1,7 +1,9 @@
+import { archived, paymentExpired } from "@/lib/ticket-state";
+import { useTicketClock } from "@/lib/use-ticket-clock";
 import { useState } from "react";
 import { Pressable } from "react-native";
 import * as WebBrowser from "expo-web-browser";
-import { router } from "expo-router";
+import { useLocalSearchParams, router } from "expo-router";
 import { FlatList, RefreshControl, View } from "react-native";
 
 import { LoadError, ScreenTitle, SkeletonRows } from "@/components/Screen";
@@ -20,11 +22,12 @@ type Booking = ListMyBookingsOutput["bookings"][number];
 const SETTLED = new Set(["confirmed"]);
 const CLOSED = new Set(["cancelled"]);
 
-function TicketRow({ booking }: { booking: Booking }) {
+function TicketRow({ booking, now }: { booking: Booking; now: number }) {
   const [expanded, setExpanded] = useState(false);
+  const expired = paymentExpired(booking, now);
   const tone = SETTLED.has(booking.status)
     ? "bg-primary/15 text-primary"
-    : CLOSED.has(booking.status)
+    : expired || CLOSED.has(booking.status)
       ? "bg-muted text-muted-foreground"
       : "bg-[#F27405]/15 text-[#A64B00] dark:text-[#FFB066]";
   return (
@@ -54,7 +57,9 @@ function TicketRow({ booking }: { booking: Booking }) {
         >
           {booking.status === "waiting_list" && booking.waitlistPosition
             ? `Waiting list no. ${booking.waitlistPosition}`
-            : statusLabel(booking.status)}
+            : expired
+              ? "Pembayaran kedaluwarsa"
+              : statusLabel(booking.status)}
         </Text>
         <Text className="text-[14px] font-heading text-foreground" selectable>
           {booking.code}
@@ -87,9 +92,20 @@ function TicketRow({ booking }: { booking: Booking }) {
 }
 
 export default function TiketScreen() {
-  const insets = useTabInsets();
   const { session, loading: sessionLoading } = useSession();
-  const signedIn = Boolean(session);
+  return (
+    <TicketList
+      key={session?.user.id ?? "guest"}
+      signedIn={!!session}
+      sessionLoading={sessionLoading}
+    />
+  );
+}
+function TicketList({ signedIn, sessionLoading }: { signedIn: boolean; sessionLoading: boolean }) {
+  const insets = useTabInsets();
+  const now = useTicketClock();
+  const { filter, eventId } = useLocalSearchParams<{ filter?: string; eventId?: string }>();
+  const history = filter === "history";
   const { data, error, loading, refreshing, refresh, retry } = useApi(
     async () => {
       const [bookings, links] = await Promise.all([listMyBookings(), getAppLinks()]);
@@ -99,21 +115,60 @@ export default function TiketScreen() {
     signedIn,
   );
   const bookings = data?.bookings ?? [];
+  const visible = bookings.filter((b) => archived(b, now) === history);
+  if (eventId && !history)
+    visible.sort((a, b) => Number(b.eventId === eventId) - Number(a.eventId === eventId));
 
   return (
     <FlatList
       className="flex-1 bg-background"
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={[readable, insets]}
-      data={signedIn ? bookings : []}
+      key={(filter ?? "all") + (eventId ?? "")}
+      data={signedIn ? visible : []}
       keyExtractor={(booking) => booking.id}
       refreshControl={
         signedIn ? <RefreshControl refreshing={refreshing} onRefresh={refresh} /> : undefined
       }
-      renderItem={({ item }) => <TicketRow booking={item} />}
+      renderItem={({ item }) => <TicketRow booking={item} now={now} />}
       ListHeaderComponent={
         <View>
           <ScreenTitle>Tiket saya</ScreenTitle>
+          {signedIn && bookings.length > 0 ? (
+            <View className="mx-margin mb-inset flex-row gap-stack">
+              {["Aktif", "Riwayat"].map((label, i) => {
+                const selected = history === (i === 1);
+                return (
+                  <Pressable
+                    key={label}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() =>
+                      router.setParams({ filter: i === 1 ? "history" : "active", eventId: "" })
+                    }
+                    className={
+                      selected
+                        ? "min-h-[44px] flex-1 items-center justify-center rounded-full bg-[#0F2544]"
+                        : "min-h-[44px] flex-1 items-center justify-center rounded-full bg-secondary"
+                    }
+                  >
+                    <Text
+                      className={
+                        selected ? "font-semibold text-white" : "font-semibold text-foreground"
+                      }
+                    >
+                      {label} ({selected ? visible.length : bookings.length - visible.length})
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+          {signedIn && bookings.length > 0 && !visible.length ? (
+            <Text className="px-margin text-muted-foreground">
+              {history ? "Belum ada riwayat tiket." : "Belum ada tiket aktif."}
+            </Text>
+          ) : null}
           {sessionLoading || (signedIn && loading) ? <SkeletonRows count={3} /> : null}
           {!sessionLoading && !signedIn ? (
             <View className="items-start gap-item px-margin">
@@ -137,7 +192,7 @@ export default function TiketScreen() {
         </View>
       }
       ListFooterComponent={
-        signedIn && data && bookings.length > 0 ? (
+        signedIn && data && visible.length > 0 && !history ? (
           <View className="gap-stack px-margin pt-item">
             <Text className="text-[14px] text-muted-foreground">
               Pembayaran QRIS, pembatalan, dan oper slot tersedia di website klub.

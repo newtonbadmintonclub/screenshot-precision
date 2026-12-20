@@ -18,7 +18,7 @@ export const Route = createFileRoute("/api/public/bookings")({
           const { data, error } = await clubClientFor(request)
             .from("bookings")
             .select(
-              "id,code,status,payment_method,payment_expires_at,payment_proof_uploaded_at,waitlist_position,amount,player_name,created_at,events(title,starts_at,time_slots,venue)",
+              "id,event_id,code,status,payment_method,payment_expires_at,payment_proof_uploaded_at,waitlist_position,amount,player_name,created_at,events(title,starts_at,time_slots,venue)",
             )
             .eq("user_id", userId)
             .order("created_at", { ascending: false })
@@ -30,6 +30,8 @@ export const Route = createFileRoute("/api/public/bookings")({
               const event = Array.isArray(b.events) ? b.events[0] : b.events;
               return {
                 id: b.id,
+                eventId: b.event_id,
+                paymentExpiresAt: iso(b.payment_expires_at),
                 code: b.code,
                 status: b.status,
                 paymentMethod: b.payment_method,
