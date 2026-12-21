@@ -32,7 +32,8 @@
       "expo-secure-store"
     ],
     "android": {
-      "package": "app.newtonbadmintonclub.dhpb8c"
+      "package": "app.newtonbadmintonclub.dhpb8c",
+      "versionCode": 2
     }
   }
 }
