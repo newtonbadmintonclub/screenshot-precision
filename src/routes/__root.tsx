@@ -77,6 +77,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "google-site-verification", content: "teGiqafS2T_CiCIZMK1fLF6-pIE4IV_Ptm0_z-2fV4o" },
       { name: "theme-color", content: "#0F2544" },
       { name: "apple-mobile-web-app-title", content: "Newton BC" },
       { name: "mobile-web-app-capable", content: "yes" },
