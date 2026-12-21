@@ -112,6 +112,12 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="id">
       <head>
         <HeadContent />
+        <script>{`
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){ window.dataLayer.push(arguments); }
+          gtag('js', new Date());
+        `}</script>
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MCVVH27D" />
       </head>
       <body>
         {children}
