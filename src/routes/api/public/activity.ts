@@ -5,6 +5,19 @@ import { clubClientFor } from "@/lib/newton-api.server";
 
 const activity = z.object({
   total: z.number(),
+  wins: z.number(),
+  losses: z.number(),
+  results: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      number: z.number(),
+      start: z.string(),
+      won: z.boolean(),
+      own: z.number(),
+      other: z.number(),
+    }),
+  ),
   visits: z.array(z.object({ id: z.string(), title: z.string(), at: z.string() })),
   games: z.array(
     z.object({

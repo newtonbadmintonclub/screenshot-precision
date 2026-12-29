@@ -76,6 +76,17 @@ export function getMyProfile(): Promise<GetMyProfileOutput> {
 
 export interface GetPlayerActivityOutput {
   total: number;
+  wins: number;
+  losses: number;
+  results: {
+    id: string;
+    title: string;
+    number: number;
+    start: string;
+    won: boolean;
+    own: number;
+    other: number;
+  }[];
   visits: {
     id: string;
     title: string;
@@ -119,6 +130,13 @@ export interface GetPlayerPhotoOutput {
 }
 export function getPlayerPhoto(): Promise<GetPlayerPhotoOutput> {
   return api.get<GetPlayerPhotoOutput>(`/api/public/photo`);
+}
+
+export interface GetPushPreferenceOutput {
+  enabled: boolean;
+}
+export function getPushPreference(): Promise<GetPushPreferenceOutput> {
+  return api.get<GetPushPreferenceOutput>(`/api/public/push`);
 }
 
 export interface ListEventsOutput {
@@ -254,6 +272,16 @@ export interface RequestBookingChangeOutput {
 export function requestBookingChange(input: RequestBookingChangeInput): Promise<RequestBookingChangeOutput> {
   const { id, ...rest } = input;
   return api.post<RequestBookingChangeOutput>(`/api/public/bookings/${encodeURIComponent(String(id))}/change`, rest);
+}
+
+export interface SetPushPreferenceInput {
+  token: string | null;
+}
+export interface SetPushPreferenceOutput {
+  enabled: boolean;
+}
+export function setPushPreference(input: SetPushPreferenceInput): Promise<SetPushPreferenceOutput> {
+  return api.put<SetPushPreferenceOutput>(`/api/public/push`, input);
 }
 
 export interface SubmitTransferProofInput {

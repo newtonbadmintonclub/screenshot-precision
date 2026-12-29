@@ -33,6 +33,7 @@ import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
 import { Route as ApiPublicPhotoRouteImport } from './routes/api/public/photo'
 import { Route as ApiPublicProductsRouteImport } from './routes/api/public/products'
 import { Route as ApiPublicProfileRouteImport } from './routes/api/public/profile'
+import { Route as ApiPublicPushRouteImport } from './routes/api/public/push'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as ApiPublicXenditWebhookRouteImport } from './routes/api/public/xendit-webhook'
 import { Route as AuthenticatedAdminAiSyncIndexRouteImport } from './routes/_authenticated/admin/ai-sync/index'
@@ -160,6 +161,11 @@ const ApiPublicProfileRoute = ApiPublicProfileRouteImport.update({
   path: '/api/public/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPushRoute = ApiPublicPushRouteImport.update({
+  id: '/api/public/push',
+  path: '/api/public/push',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   id: '/api/public/version',
   path: '/api/public/version',
@@ -224,6 +230,7 @@ export interface FileRoutesByFullPath {
   '/api/public/photo': typeof ApiPublicPhotoRoute
   '/api/public/products': typeof ApiPublicProductsRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
+  '/api/public/push': typeof ApiPublicPushRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/xendit-webhook': typeof ApiPublicXenditWebhookRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
@@ -256,6 +263,7 @@ export interface FileRoutesByTo {
   '/api/public/photo': typeof ApiPublicPhotoRoute
   '/api/public/products': typeof ApiPublicProductsRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
+  '/api/public/push': typeof ApiPublicPushRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/xendit-webhook': typeof ApiPublicXenditWebhookRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
@@ -290,6 +298,7 @@ export interface FileRoutesById {
   '/api/public/photo': typeof ApiPublicPhotoRoute
   '/api/public/products': typeof ApiPublicProductsRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
+  '/api/public/push': typeof ApiPublicPushRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/xendit-webhook': typeof ApiPublicXenditWebhookRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
@@ -324,6 +333,7 @@ export interface FileRouteTypes {
     | '/api/public/photo'
     | '/api/public/products'
     | '/api/public/profile'
+    | '/api/public/push'
     | '/api/public/version'
     | '/api/public/xendit-webhook'
     | '/admin/'
@@ -356,6 +366,7 @@ export interface FileRouteTypes {
     | '/api/public/photo'
     | '/api/public/products'
     | '/api/public/profile'
+    | '/api/public/push'
     | '/api/public/version'
     | '/api/public/xendit-webhook'
     | '/admin'
@@ -389,6 +400,7 @@ export interface FileRouteTypes {
     | '/api/public/photo'
     | '/api/public/products'
     | '/api/public/profile'
+    | '/api/public/push'
     | '/api/public/version'
     | '/api/public/xendit-webhook'
     | '/_authenticated/admin/'
@@ -421,6 +433,7 @@ export interface RootRouteChildren {
   ApiPublicPhotoRoute: typeof ApiPublicPhotoRoute
   ApiPublicProductsRoute: typeof ApiPublicProductsRoute
   ApiPublicProfileRoute: typeof ApiPublicProfileRoute
+  ApiPublicPushRoute: typeof ApiPublicPushRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   ApiPublicXenditWebhookRoute: typeof ApiPublicXenditWebhookRoute
 }
@@ -595,6 +608,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/push': {
+      id: '/api/public/push'
+      path: '/api/public/push'
+      fullPath: '/api/public/push'
+      preLoaderRoute: typeof ApiPublicPushRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/version': {
       id: '/api/public/version'
       path: '/api/public/version'
@@ -704,6 +724,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPhotoRoute: ApiPublicPhotoRoute,
   ApiPublicProductsRoute: ApiPublicProductsRoute,
   ApiPublicProfileRoute: ApiPublicProfileRoute,
+  ApiPublicPushRoute: ApiPublicPushRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
   ApiPublicXenditWebhookRoute: ApiPublicXenditWebhookRoute,
 }

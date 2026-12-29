@@ -1,3 +1,8 @@
+import { useFocusEffect } from "expo-router";
+import { useCallback, useRef } from "react";
+import { AppState } from "react-native";
+import { watchPlayerUpdates, useSession } from "@/lib/newton-auth";
+import { PushControl } from "./PushControl";
 import { useState } from "react";
 import { Image, Pressable, View } from "react-native";
 import { useApi } from "@/lib/use-api";
@@ -107,6 +112,7 @@ const labels: Record<string, string> = {
 
 export function PlayerActivity() {
   const { data, error, retry, loading } = useApi(getPlayerActivity, "Aktivitas Pemain");
+  useLiveRefresh(retry);
   const [expanded, setExpanded] = useState(false);
   return (
     <View className="mt-item gap-stack rounded-card bg-card p-inset">
@@ -117,6 +123,27 @@ export function PlayerActivity() {
         <Text>Memuat aktivitas…</Text>
       ) : (
         <>
+          <Text className="font-heading">Hasil pertandingan</Text>
+          <Text>
+            {data.wins + data.losses} partai · {data.wins} menang · {data.losses} kalah
+          </Text>
+          <Text>
+            Persentase menang ·{" "}
+            {data.wins + data.losses
+              ? Math.round((data.wins * 100) / (data.wins + data.losses)) + "%"
+              : "Belum ada skor"}
+          </Text>
+          {data.results.slice(0, expanded ? 10 : 1).map((r) => (
+            <View key={r.id} className="rounded-control bg-secondary p-item">
+              <Text className="font-heading">
+                {r.won ? "Menang" : "Kalah"} · {r.own}–{r.other}
+              </Text>
+              <Text>
+                {r.title} · Partai {r.number}
+              </Text>
+              <Text>{time(r.start)}</Text>
+            </View>
+          ))}
           <Text className="font-display text-[23px]">{data.total} sesi dihadiri</Text>
           {data.visits.slice(0, expanded ? 10 : 1).map((v) => (
             <View key={v.id}>
@@ -124,7 +151,7 @@ export function PlayerActivity() {
               <Text className="text-muted-foreground">Hadir · {time(v.at)}</Text>
             </View>
           ))}
-          {data.visits.length > 1 && (
+          {(data.visits.length > 1 || data.results.length > 1) && (
             <Text onPress={() => setExpanded(!expanded)} className="text-primary">
               {expanded ? "Ringkas" : "Lihat riwayat terbaru"}
             </Text>
@@ -165,6 +192,7 @@ export function PlayerActivity() {
 
 export function PlayerInbox() {
   const { data, error, retry } = useApi(getPlayerInbox, "Notifikasi");
+  useLiveRefresh(retry);
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -194,6 +222,7 @@ export function PlayerInbox() {
         <Text className="text-primary">{open ? "Tutup" : "Lihat pesan terbaru"}</Text>
       </Pressable>
       {error && <LoadError message={error} onRetry={retry} />}
+      {open && <PushControl />}
       {open &&
         !error &&
         (!data ? (
@@ -216,5 +245,35 @@ export function PlayerInbox() {
         ))}
       {failed && <Text>Status baca gagal disimpan. Coba lagi.</Text>}
     </View>
+  );
+}
+
+function useLiveRefresh(refresh: () => Promise<void>) {
+  const { session } = useSession();
+  const id = session?.user.id;
+  const latest = useRef(refresh);
+  latest.current = refresh;
+  useFocusEffect(
+    useCallback(() => {
+      if (!id) return;
+      let timer: ReturnType<typeof setTimeout>;
+      const run = () => {
+        if (AppState.currentState === "active") void latest.current();
+      };
+      const stop = watchPlayerUpdates(id, () => {
+        clearTimeout(timer);
+        timer = setTimeout(run, 350);
+      });
+      const resume = AppState.addEventListener("change", (state) => {
+        if (state === "active") run();
+      });
+      const fallback = setInterval(run, 60000);
+      return () => {
+        clearTimeout(timer);
+        clearInterval(fallback);
+        resume.remove();
+        stop?.();
+      };
+    }, [id]),
   );
 }

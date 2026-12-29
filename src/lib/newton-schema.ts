@@ -203,6 +203,7 @@ type EventAttendanceRow = {
 };
 type EventMatchPlanRow = { id: string; event_id: string; title: string; created_by: string | null; created_at: string };
 type EventMatchRow = {
+  score_a: number | null; score_b: number | null;
   id: string; plan_id: string; event_id: string; match_no: number; court: string;
   scheduled_at: string | null; status: string; notes: string; created_at: string;
 };
@@ -367,6 +368,7 @@ type NewtonTables = {
 };
 
 type NewtonFunctions = {
+  player_push: { Args: { _action: string; _token?: string }; Returns: boolean };
   my_player_activity: { Args: Record<string, never>; Returns: Record<string, unknown> };
   mobile_session_players: { Args: { p_event: string }; Returns: { initials: string; skill: string; is_me: boolean }[] };
   admin_save_event_match_plan: {

@@ -1,3 +1,4 @@
+import { Route as push } from "../routes/api/public/push";
 import { describe, it, expect } from "vitest";
 import { Route as activity } from "../routes/api/public/activity";
 import { Route as inbox } from "../routes/api/public/inbox";
@@ -8,6 +9,7 @@ describe("API Pemain", () => {
   for (const [path, route, methods] of [
     ["activity", activity, ["GET"]],
     ["inbox", inbox, ["GET", "PUT"]],
+    ["push", push, ["GET", "PUT"]],
     ["photo", photo, ["GET", "POST"]],
   ] as const) {
     for (const method of methods) {

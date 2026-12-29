@@ -275,6 +275,51 @@
           "total": {
             "type": "number"
           },
+          "wins": {
+            "type": "number"
+          },
+          "losses": {
+            "type": "number"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "number"
+                },
+                "start": {
+                  "type": "string"
+                },
+                "won": {
+                  "type": "boolean"
+                },
+                "own": {
+                  "type": "number"
+                },
+                "other": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "number",
+                "start",
+                "won",
+                "own",
+                "other"
+              ],
+              "additionalProperties": false
+            }
+          },
           "visits": {
             "type": "array",
             "items": {
@@ -374,6 +419,9 @@
         },
         "required": [
           "total",
+          "wins",
+          "losses",
+          "results",
           "visits",
           "games"
         ],
@@ -453,6 +501,27 @@
         },
         "required": [
           "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getPushPreference",
+      "method": "GET",
+      "path": "/api/public/push",
+      "file": "src/routes/api/public/push.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
         ],
         "additionalProperties": false
       }
@@ -1078,6 +1147,46 @@
       }
     },
     {
+      "name": "setPushPreference",
+      "method": "PUT",
+      "path": "/api/public/push",
+      "file": "src/routes/api/public/push.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(Expo|Exponent)PushToken\\[[a-zA-Z0-9_-]{10,200}\\]$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "submitTransferProof",
       "method": "PUT",
       "path": "/api/public/bookings/$id/proof",
@@ -1176,7 +1285,7 @@
     "src/lib/newton-api.server.ts": "sha256:55962e127b81099a9584d96b14cb93d9c6a5b0cd9bcb5daf9850c074eb54e916",
     "src/lib/newton-db.ts": "sha256:6a24db224f4b0f92002b3e3ec1800e268ce269f9717c42429f187ff00b75f95f",
     "src/lib/supabase-auth-api.server.ts": "sha256:e98da00ae68befe5fd9acc2e7774f8d6d67efeaf0e5268e9b4835e7901cf010f",
-    "src/routes/api/public/activity.ts": "sha256:9f4e317f2cb91fdcd6238bd806b2ed7563f33a2cbae63e52050fc638519c7d31",
+    "src/routes/api/public/activity.ts": "sha256:c4722edafe6962bf464bfd0b6af5f8609b5b8bde3ac552e9487c20ba87c2510a",
     "src/routes/api/public/bookings.$id.change.ts": "sha256:cc34abf9918f6ff6a74ce60cfb40c3a3f14e08d2605c95a4016215d8b508a065",
     "src/routes/api/public/bookings.$id.proof.ts": "sha256:e482da6f4a802904222f966e61a01272e9a06e146d092335b7451b48948b165f",
     "src/routes/api/public/bookings.ts": "sha256:de8ce7419949488a9c96dbf55a0e15cec1812121d04c7551580cd1511d998dc0",
@@ -1187,6 +1296,7 @@
     "src/routes/api/public/photo.ts": "sha256:0782cdd7a6cb29cd6a11cd9c8ad0a2ff074e362e3a3b0bf683b7d2bad42d7b1b",
     "src/routes/api/public/products.ts": "sha256:76977670dbc615ea40ca44ff2ab5dda897dbc4bb9dcd7a4a871174839c12e211",
     "src/routes/api/public/profile.ts": "sha256:1cac7139ed6a3a75d0c6ce8ddd94f59d2f722249eb967cf2abb388df5bd73a7f",
+    "src/routes/api/public/push.ts": "sha256:f98d1eeff557fa4e2a32a7c0177fbe1ab262162c6efcb2ed274acff6466a2636",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
     "src/routes/api/public/xendit-webhook.ts": "sha256:4ec5d5372f06c86857328d90efc15b5f70432a967ac1edaae45b7b0c5d21afbc"
   }
