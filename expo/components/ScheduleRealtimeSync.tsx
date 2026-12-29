@@ -1,7 +1,7 @@
 
 import { newtonSupabase } from "../lib/newton-auth";
 import { refreshScheduleData } from "../lib/schedule-sync";
-import { useScheduleRealtime } from "../hooks/use-schedule-realtime";
+import { useScheduleRealtime } from "../use-schedule-realtime";
 
 function ActiveScheduleRealtimeSync({
   client,
