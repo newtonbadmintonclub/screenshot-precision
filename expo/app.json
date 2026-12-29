@@ -34,6 +34,7 @@
     ],
     "android": {
       "package": "app.newtonbadmintonclub.dhpb8c",
+      "versionCode": 3
       "versionCode": 2
     },
     "owner": "newtonbadmintonclubmlg",
