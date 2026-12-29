@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Newtonbadmintonclub",
-    "slug": "p9e9a4f92e9ce411692e194783d431599",
+    "slug": "newton-badminton-club",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -35,6 +35,12 @@
     "android": {
       "package": "app.newtonbadmintonclub.dhpb8c",
       "versionCode": 2
+    },
+    "owner": "newtonbadmintonclubmlg",
+    "extra": {
+      "eas": {
+        "projectId": "3a6e1396-fa2b-450b-844d-cd57a44fc412"
+      }
     }
   }
 }
