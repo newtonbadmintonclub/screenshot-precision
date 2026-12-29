@@ -24,10 +24,13 @@ import { Route as AuthenticatedNotifikasiRouteImport } from './routes/_authentic
 import { Route as AuthenticatedTiketRouteImport } from './routes/_authenticated/tiket'
 import { Route as ProductHandleRouteImport } from './routes/product/$handle'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
+import { Route as ApiPublicActivityRouteImport } from './routes/api/public/activity'
 import { Route as ApiPublicBookingsRouteImport } from './routes/api/public/bookings'
 import { Route as ApiPublicEventsRouteImport } from './routes/api/public/events'
+import { Route as ApiPublicInboxRouteImport } from './routes/api/public/inbox'
 import { Route as ApiPublicLinksRouteImport } from './routes/api/public/links'
 import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
+import { Route as ApiPublicPhotoRouteImport } from './routes/api/public/photo'
 import { Route as ApiPublicProductsRouteImport } from './routes/api/public/products'
 import { Route as ApiPublicProfileRouteImport } from './routes/api/public/profile'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
@@ -112,6 +115,11 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicActivityRoute = ApiPublicActivityRouteImport.update({
+  id: '/api/public/activity',
+  path: '/api/public/activity',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicBookingsRoute = ApiPublicBookingsRouteImport.update({
   id: '/api/public/bookings',
   path: '/api/public/bookings',
@@ -122,6 +130,11 @@ const ApiPublicEventsRoute = ApiPublicEventsRouteImport.update({
   path: '/api/public/events',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicInboxRoute = ApiPublicInboxRouteImport.update({
+  id: '/api/public/inbox',
+  path: '/api/public/inbox',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicLinksRoute = ApiPublicLinksRouteImport.update({
   id: '/api/public/links',
   path: '/api/public/links',
@@ -130,6 +143,11 @@ const ApiPublicLinksRoute = ApiPublicLinksRouteImport.update({
 const ApiPublicOrdersRoute = ApiPublicOrdersRouteImport.update({
   id: '/api/public/orders',
   path: '/api/public/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPhotoRoute = ApiPublicPhotoRouteImport.update({
+  id: '/api/public/photo',
+  path: '/api/public/photo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicProductsRoute = ApiPublicProductsRouteImport.update({
@@ -197,10 +215,13 @@ export interface FileRoutesByFullPath {
   '/notifikasi': typeof AuthenticatedNotifikasiRoute
   '/tiket': typeof AuthenticatedTiketRoute
   '/product/$handle': typeof ProductHandleRoute
+  '/api/public/activity': typeof ApiPublicActivityRoute
   '/api/public/bookings': typeof ApiPublicBookingsRouteWithChildren
   '/api/public/events': typeof ApiPublicEventsRoute
+  '/api/public/inbox': typeof ApiPublicInboxRoute
   '/api/public/links': typeof ApiPublicLinksRoute
   '/api/public/orders': typeof ApiPublicOrdersRoute
+  '/api/public/photo': typeof ApiPublicPhotoRoute
   '/api/public/products': typeof ApiPublicProductsRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -226,10 +247,13 @@ export interface FileRoutesByTo {
   '/notifikasi': typeof AuthenticatedNotifikasiRoute
   '/tiket': typeof AuthenticatedTiketRoute
   '/product/$handle': typeof ProductHandleRoute
+  '/api/public/activity': typeof ApiPublicActivityRoute
   '/api/public/bookings': typeof ApiPublicBookingsRouteWithChildren
   '/api/public/events': typeof ApiPublicEventsRoute
+  '/api/public/inbox': typeof ApiPublicInboxRoute
   '/api/public/links': typeof ApiPublicLinksRoute
   '/api/public/orders': typeof ApiPublicOrdersRoute
+  '/api/public/photo': typeof ApiPublicPhotoRoute
   '/api/public/products': typeof ApiPublicProductsRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -257,10 +281,13 @@ export interface FileRoutesById {
   '/_authenticated/notifikasi': typeof AuthenticatedNotifikasiRoute
   '/_authenticated/tiket': typeof AuthenticatedTiketRoute
   '/product/$handle': typeof ProductHandleRoute
+  '/api/public/activity': typeof ApiPublicActivityRoute
   '/api/public/bookings': typeof ApiPublicBookingsRouteWithChildren
   '/api/public/events': typeof ApiPublicEventsRoute
+  '/api/public/inbox': typeof ApiPublicInboxRoute
   '/api/public/links': typeof ApiPublicLinksRoute
   '/api/public/orders': typeof ApiPublicOrdersRoute
+  '/api/public/photo': typeof ApiPublicPhotoRoute
   '/api/public/products': typeof ApiPublicProductsRoute
   '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -288,10 +315,13 @@ export interface FileRouteTypes {
     | '/notifikasi'
     | '/tiket'
     | '/product/$handle'
+    | '/api/public/activity'
     | '/api/public/bookings'
     | '/api/public/events'
+    | '/api/public/inbox'
     | '/api/public/links'
     | '/api/public/orders'
+    | '/api/public/photo'
     | '/api/public/products'
     | '/api/public/profile'
     | '/api/public/version'
@@ -317,10 +347,13 @@ export interface FileRouteTypes {
     | '/notifikasi'
     | '/tiket'
     | '/product/$handle'
+    | '/api/public/activity'
     | '/api/public/bookings'
     | '/api/public/events'
+    | '/api/public/inbox'
     | '/api/public/links'
     | '/api/public/orders'
+    | '/api/public/photo'
     | '/api/public/products'
     | '/api/public/profile'
     | '/api/public/version'
@@ -347,10 +380,13 @@ export interface FileRouteTypes {
     | '/_authenticated/notifikasi'
     | '/_authenticated/tiket'
     | '/product/$handle'
+    | '/api/public/activity'
     | '/api/public/bookings'
     | '/api/public/events'
+    | '/api/public/inbox'
     | '/api/public/links'
     | '/api/public/orders'
+    | '/api/public/photo'
     | '/api/public/products'
     | '/api/public/profile'
     | '/api/public/version'
@@ -376,10 +412,13 @@ export interface RootRouteChildren {
   StoreRoute: typeof StoreRoute
   TermsOfServiceRoute: typeof TermsOfServiceRoute
   ProductHandleRoute: typeof ProductHandleRoute
+  ApiPublicActivityRoute: typeof ApiPublicActivityRoute
   ApiPublicBookingsRoute: typeof ApiPublicBookingsRouteWithChildren
   ApiPublicEventsRoute: typeof ApiPublicEventsRoute
+  ApiPublicInboxRoute: typeof ApiPublicInboxRoute
   ApiPublicLinksRoute: typeof ApiPublicLinksRoute
   ApiPublicOrdersRoute: typeof ApiPublicOrdersRoute
+  ApiPublicPhotoRoute: typeof ApiPublicPhotoRoute
   ApiPublicProductsRoute: typeof ApiPublicProductsRoute
   ApiPublicProfileRoute: typeof ApiPublicProfileRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
@@ -493,6 +532,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/activity': {
+      id: '/api/public/activity'
+      path: '/api/public/activity'
+      fullPath: '/api/public/activity'
+      preLoaderRoute: typeof ApiPublicActivityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/bookings': {
       id: '/api/public/bookings'
       path: '/api/public/bookings'
@@ -507,6 +553,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/inbox': {
+      id: '/api/public/inbox'
+      path: '/api/public/inbox'
+      fullPath: '/api/public/inbox'
+      preLoaderRoute: typeof ApiPublicInboxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/links': {
       id: '/api/public/links'
       path: '/api/public/links'
@@ -519,6 +572,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/orders'
       fullPath: '/api/public/orders'
       preLoaderRoute: typeof ApiPublicOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/photo': {
+      id: '/api/public/photo'
+      path: '/api/public/photo'
+      fullPath: '/api/public/photo'
+      preLoaderRoute: typeof ApiPublicPhotoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/products': {
@@ -635,10 +695,13 @@ const rootRouteChildren: RootRouteChildren = {
   StoreRoute: StoreRoute,
   TermsOfServiceRoute: TermsOfServiceRoute,
   ProductHandleRoute: ProductHandleRoute,
+  ApiPublicActivityRoute: ApiPublicActivityRoute,
   ApiPublicBookingsRoute: ApiPublicBookingsRouteWithChildren,
   ApiPublicEventsRoute: ApiPublicEventsRoute,
+  ApiPublicInboxRoute: ApiPublicInboxRoute,
   ApiPublicLinksRoute: ApiPublicLinksRoute,
   ApiPublicOrdersRoute: ApiPublicOrdersRoute,
+  ApiPublicPhotoRoute: ApiPublicPhotoRoute,
   ApiPublicProductsRoute: ApiPublicProductsRoute,
   ApiPublicProfileRoute: ApiPublicProfileRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
