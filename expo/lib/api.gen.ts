@@ -23,6 +23,16 @@ export function createBooking(input: CreateBookingInput): Promise<CreateBookingO
   return api.post<CreateBookingOutput>(`/api/public/bookings`, input);
 }
 
+export interface CreatePlayerPhotoUploadInput {
+  contentType: "image/jpeg" | "image/png";
+}
+export interface CreatePlayerPhotoUploadOutput {
+  uploadUrl: string;
+}
+export function createPlayerPhotoUpload(input: CreatePlayerPhotoUploadInput): Promise<CreatePlayerPhotoUploadOutput> {
+  return api.post<CreatePlayerPhotoUploadOutput>(`/api/public/photo`, input);
+}
+
 export interface CreateProofUploadInput {
   id: string;
   contentType: "image/jpeg" | "image/png";
@@ -62,6 +72,71 @@ export interface GetMyProfileOutput {
 }
 export function getMyProfile(): Promise<GetMyProfileOutput> {
   return api.get<GetMyProfileOutput>(`/api/public/profile`);
+}
+
+export interface GetPlayerActivityOutput {
+  total: number;
+  wins: number;
+  losses: number;
+  results: {
+    id: string;
+    title: string;
+    number: number;
+    start: string;
+    won: boolean;
+    own: number;
+    other: number;
+  }[];
+  visits: {
+    id: string;
+    title: string;
+    at: string;
+  }[];
+  games: {
+    id: string;
+    title: string;
+    number: number;
+    court: string;
+    status: string;
+    scheduled: string | null;
+    start: string;
+    players:
+      | {
+          partner: boolean;
+          initials: string;
+        }[]
+      | null;
+  }[];
+}
+export function getPlayerActivity(): Promise<GetPlayerActivityOutput> {
+  return api.get<GetPlayerActivityOutput>(`/api/public/activity`);
+}
+
+export interface GetPlayerInboxOutput {
+  items: {
+    id: string;
+    title: string;
+    message: string;
+    is_read: boolean;
+    created_at: string;
+  }[];
+}
+export function getPlayerInbox(): Promise<GetPlayerInboxOutput> {
+  return api.get<GetPlayerInboxOutput>(`/api/public/inbox`);
+}
+
+export interface GetPlayerPhotoOutput {
+  url: string | null;
+}
+export function getPlayerPhoto(): Promise<GetPlayerPhotoOutput> {
+  return api.get<GetPlayerPhotoOutput>(`/api/public/photo`);
+}
+
+export interface GetPushPreferenceOutput {
+  enabled: boolean;
+}
+export function getPushPreference(): Promise<GetPushPreferenceOutput> {
+  return api.get<GetPushPreferenceOutput>(`/api/public/push`);
 }
 
 export interface ListEventsOutput {
@@ -159,6 +234,16 @@ export function listSessionPlayers(input: ListSessionPlayersInput): Promise<List
   return api.post<ListSessionPlayersOutput>(`/api/public/events`, input);
 }
 
+export interface MarkPlayerMessageReadInput {
+  id: string;
+}
+export interface MarkPlayerMessageReadOutput {
+  read: boolean;
+}
+export function markPlayerMessageRead(input: MarkPlayerMessageReadInput): Promise<MarkPlayerMessageReadOutput> {
+  return api.put<MarkPlayerMessageReadOutput>(`/api/public/inbox`, input);
+}
+
 export interface PlaceOrderInput {
   productId: string;
   quantity: number;
@@ -187,6 +272,16 @@ export interface RequestBookingChangeOutput {
 export function requestBookingChange(input: RequestBookingChangeInput): Promise<RequestBookingChangeOutput> {
   const { id, ...rest } = input;
   return api.post<RequestBookingChangeOutput>(`/api/public/bookings/${encodeURIComponent(String(id))}/change`, rest);
+}
+
+export interface SetPushPreferenceInput {
+  token: string | null;
+}
+export interface SetPushPreferenceOutput {
+  enabled: boolean;
+}
+export function setPushPreference(input: SetPushPreferenceInput): Promise<SetPushPreferenceOutput> {
+  return api.put<SetPushPreferenceOutput>(`/api/public/push`, input);
 }
 
 export interface SubmitTransferProofInput {

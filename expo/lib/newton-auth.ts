@@ -12,12 +12,14 @@ import { sessionStorage } from "./session-storage";
 import { mobileConfig } from "./newton-config.runtime";
 
 // New sb_* keys are opaque, not bearer tokens: send them as apikey only.
-const keyFetch = (key: string): typeof fetch => (input, init) => {
-  const headers = new Headers(init?.headers);
-  if (headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
-  headers.set("apikey", key);
-  return fetch(input, { ...init, headers });
-};
+const keyFetch =
+  (key: string): typeof fetch =>
+  (input, init) => {
+    const headers = new Headers(init?.headers);
+    if (headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+    headers.set("apikey", key);
+    return fetch(input, { ...init, headers });
+  };
 
 function createAuth() {
   if (!mobileConfig.ok) return null;
@@ -32,10 +34,29 @@ function createAuth() {
       detectSessionInUrl: false,
       flowType: "pkce",
     },
-  }).auth;
+  });
 }
 
-const auth = createAuth();
+const client = createAuth();
+const auth = client?.auth;
+let channelId = 0;
+// Only invalidation signals use Realtime. Read all data via authenticated API operations.
+export function watchPlayerUpdates(userId: string, refresh: () => void) {
+  if (!client) return;
+  const channel = client
+    .channel("player-updates-" + ++channelId)
+    .on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "notifications", filter: "user_id=eq." + userId },
+      refresh,
+    )
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") refresh();
+    });
+  return () => {
+    void client.removeChannel(channel);
+  };
+}
 
 export async function getAccessToken(): Promise<string | null> {
   if (!auth) return null;
@@ -44,7 +65,10 @@ export async function getAccessToken(): Promise<string | null> {
 }
 
 export function useSession() {
-  const [state, setState] = useState<{ session: Session | null; loading: boolean }>({ session: null, loading: true });
+  const [state, setState] = useState<{ session: Session | null; loading: boolean }>({
+    session: null,
+    loading: true,
+  });
   useEffect(() => {
     if (!auth) {
       setState({ session: null, loading: false });
@@ -92,7 +116,8 @@ export async function signUp(
   password: string,
   fullName: string,
 ): Promise<{ error: string | null; needsConfirmation: boolean }> {
-  if (!auth) return { error: "Konfigurasi autentikasi Newton BC belum siap.", needsConfirmation: false };
+  if (!auth)
+    return { error: "Konfigurasi autentikasi Newton BC belum siap.", needsConfirmation: false };
   const { data, error } = await auth.signUp({
     email: email.trim().toLowerCase(),
     password,

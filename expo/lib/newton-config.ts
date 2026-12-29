@@ -31,10 +31,14 @@ export function resolveMobileConfig(input: MobileConfigInput): MobileConfig {
   if (environment !== "development" && environment !== "staging" && environment !== "production") {
     return { ok: false, error: "Atur EXPO_PUBLIC_NEWTON_ENV: development, staging, atau production." };
   }
-  const api = origin(input.apiUrl, environment === "development");
+  // Only the isolated staging project may use a path-based API endpoint.
+  const previewDb = "https://omezqvllcreewpcguftp.supabase.co";
+  const previewApi = previewDb + "/functions/v1/mobile-api";
+  const isPreviewEdge = environment === "staging" && input.apiUrl === previewApi;
+  const api = origin(isPreviewEdge ? previewDb : input.apiUrl, environment === "development");
   const db = origin(input.supabaseUrl, environment === "development");
   const key = input.publishableKey?.trim();
-  if (!api || !db || !key || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) {
+  if (!api || !db || (isPreviewEdge && db.origin !== previewDb) || !key || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) {
     return { ok: false, error: "Atur URL API, URL Supabase, dan publishable key yang valid. Jangan pakai secret key." };
   }
   if (environment === "production") {
@@ -50,5 +54,5 @@ export function resolveMobileConfig(input: MobileConfigInput): MobileConfig {
       return { ok: false, error: "Development/staging tidak boleh terhubung ke production Newton BC." };
     }
   }
-  return { ok: true, environment, apiUrl: api.origin, supabaseUrl: db.origin, publishableKey: key };
+  return { ok: true, environment, apiUrl: isPreviewEdge ? previewApi : api.origin, supabaseUrl: db.origin, publishableKey: key };
 }

@@ -15,7 +15,10 @@
       "distribution": "internal",
       "environment": "preview",
       "env": {
-        "EXPO_PUBLIC_NEWTON_ENV": "staging"
+        "EXPO_PUBLIC_NEWTON_ENV": "staging",
+        "EXPO_PUBLIC_NEWTON_API_URL": "https://omezqvllcreewpcguftp.supabase.co/functions/v1/mobile-api",
+        "EXPO_PUBLIC_NEWTON_SUPABASE_URL": "https://omezqvllcreewpcguftp.supabase.co",
+        "EXPO_PUBLIC_NEWTON_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_PTgXDepdRM7aTN0xe9Xfcg_2w6MkUcW"
       },
       "android": {
         "buildType": "apk"
