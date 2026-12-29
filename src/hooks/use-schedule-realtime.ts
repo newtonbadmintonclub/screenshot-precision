@@ -1,47 +1,35 @@
 
-import { useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
-import { supabase } from "@/lib/newton-client";
+import { useEffect, useRef } from "react";
+import { AppState } from "react-native";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 // ======================================================
-// NEWTON BC — REALTIME CONFIGURATION
+// NEWTON BC MOBILE REALTIME CONFIGURATION
 // ======================================================
 
 const REFRESH_DEBOUNCE_MS = 500;
 const FALLBACK_INTERVAL_MS = 30000;
 
-const SCHEDULE_QUERY_KEYS = new Set([
-  "events",
-  "event",
-  "schedules",
-  "schedule",
-  "featured-events",
-  "featured-event",
-  "public-events",
-  "public-schedules",
-  "admin-schedule-events",
-  "admin-schedule-bookings",
-  "admin-overview",
-  "admin-bookings",
-  "bookings",
-  "booking",
-  "my-bookings",
-  "player-bookings",
-  "notifications",
-  "refunds",
-  "refund-requests",
-]);
+type RefreshCallback = () => void | Promise<unknown>;
 
 // ======================================================
-// GLOBAL SCHEDULE REALTIME HOOK
+// MOBILE SCHEDULE REALTIME HOOK
 // ======================================================
 
-export function useScheduleRealtime() {
-  const queryClient = useQueryClient();
-  const router = useRouter();
+export function useScheduleRealtime(
+  supabase: SupabaseClient,
+  refresh: RefreshCallback,
+  enabled = true
+) {
+  const refreshRef = useRef(refresh);
 
   useEffect(() => {
+    refreshRef.current = refresh;
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!enabled) return;
+
     let disposed = false;
     let refreshing = false;
     let refreshAgain = false;
@@ -49,14 +37,13 @@ export function useScheduleRealtime() {
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     // --------------------------------------------------
-    // REFRESH WEBSITE DATA
+    // REFRESH MOBILE DATA
     // --------------------------------------------------
 
     const refreshData = async () => {
       if (
         disposed ||
-        !navigator.onLine ||
-        document.visibilityState !== "visible"
+        AppState.currentState !== "active"
       ) {
         return;
       }
@@ -69,21 +56,10 @@ export function useScheduleRealtime() {
       refreshing = true;
 
       try {
-        await Promise.all([
-          queryClient.invalidateQueries({
-            predicate: (query) =>
-              query.queryKey.some(
-                (key) =>
-                  typeof key === "string" &&
-                  SCHEDULE_QUERY_KEYS.has(key)
-              ),
-          }),
-
-          router.invalidate(),
-        ]);
+        await refreshRef.current();
       } catch (error) {
         console.warn(
-          "[Newton Realtime] Gagal memperbarui data:",
+          "[Newton Mobile Realtime] Refresh gagal:",
           error
         );
       } finally {
@@ -101,9 +77,7 @@ export function useScheduleRealtime() {
     // --------------------------------------------------
 
     const scheduleRefresh = () => {
-      if (disposed) {
-        return;
-      }
+      if (disposed) return;
 
       clearTimeout(timer);
 
@@ -113,24 +87,24 @@ export function useScheduleRealtime() {
     };
 
     // --------------------------------------------------
-    // UNIQUE REALTIME CHANNEL
+    // UNIQUE CHANNEL
     // --------------------------------------------------
 
     const channelId =
-      typeof crypto.randomUUID === "function"
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random()}`;
+      `${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2)}`;
 
     // --------------------------------------------------
     // SUPABASE REALTIME SUBSCRIPTION
     // --------------------------------------------------
 
     const channel = supabase
-      .channel(`newton-schedule-realtime-${channelId}`)
+      .channel(`newton-mobile-realtime-${channelId}`)
 
-      // Jadwal Mabar
-      // Create, Edit, Soft Delete, Restore,
-      // Complete, Cancel, Archive, Unarchive.
+      // Jadwal Mabar:
+      // Create, Edit, Cancel, Archive,
+      // Soft Delete dan Restore.
 
       .on(
         "postgres_changes",
@@ -139,14 +113,10 @@ export function useScheduleRealtime() {
           schema: "public",
           table: "events",
         },
-        () => {
-          scheduleRefresh();
-        }
+        scheduleRefresh
       )
 
-      // Booking Pemain
-      // Pendaftaran, pembayaran, kuota,
-      // waiting list dan pembatalan.
+      // Booking Pemain.
 
       .on(
         "postgres_changes",
@@ -155,12 +125,10 @@ export function useScheduleRealtime() {
           schema: "public",
           table: "bookings",
         },
-        () => {
-          scheduleRefresh();
-        }
+        scheduleRefresh
       )
 
-      // Notifikasi Pemain
+      // Notifikasi Pemain.
 
       .on(
         "postgres_changes",
@@ -169,12 +137,10 @@ export function useScheduleRealtime() {
           schema: "public",
           table: "notifications",
         },
-        () => {
-          scheduleRefresh();
-        }
+        scheduleRefresh
       )
 
-      // Refund Pemain
+      // Status Refund.
 
       .on(
         "postgres_changes",
@@ -183,22 +149,16 @@ export function useScheduleRealtime() {
           schema: "public",
           table: "refund_requests",
         },
-        () => {
-          scheduleRefresh();
-        }
+        scheduleRefresh
       )
 
-      // Subscription Status
-
       .subscribe((status) => {
-        if (disposed) {
-          return;
-        }
+        if (disposed) return;
 
         switch (status) {
           case "SUBSCRIBED":
             console.info(
-              "[Newton Realtime] Website terhubung."
+              "[Newton Mobile Realtime] Terhubung."
             );
 
             scheduleRefresh();
@@ -206,67 +166,54 @@ export function useScheduleRealtime() {
 
           case "CHANNEL_ERROR":
             console.warn(
-              "[Newton Realtime] Koneksi mengalami gangguan."
+              "[Newton Mobile Realtime] Koneksi terganggu."
             );
             break;
 
           case "TIMED_OUT":
             console.warn(
-              "[Newton Realtime] Koneksi timeout."
+              "[Newton Mobile Realtime] Koneksi timeout."
             );
             break;
 
           case "CLOSED":
             console.info(
-              "[Newton Realtime] Koneksi ditutup."
+              "[Newton Mobile Realtime] Koneksi ditutup."
             );
             break;
         }
       });
 
     // --------------------------------------------------
-    // NETWORK RECONNECT
+    // APP FOREGROUND SYNCHRONIZATION
     // --------------------------------------------------
 
-    const handleOnline = () => {
-      scheduleRefresh();
-    };
-
-    window.addEventListener(
-      "online",
-      handleOnline
-    );
-
-    // --------------------------------------------------
-    // BROWSER VISIBILITY
-    // --------------------------------------------------
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        scheduleRefresh();
-      }
-    };
-
-    document.addEventListener(
-      "visibilitychange",
-      handleVisibilityChange
-    );
+    const appStateSubscription =
+      AppState.addEventListener(
+        "change",
+        (state) => {
+          if (state === "active") {
+            scheduleRefresh();
+          }
+        }
+      );
 
     // --------------------------------------------------
     // FALLBACK POLLING
     // --------------------------------------------------
 
     const interval = setInterval(() => {
-      if (
-        document.visibilityState === "visible" &&
-        navigator.onLine
-      ) {
+      if (AppState.currentState === "active") {
         scheduleRefresh();
       }
     }, FALLBACK_INTERVAL_MS);
 
+    // Initial synchronization.
+
+    scheduleRefresh();
+
     // --------------------------------------------------
-    // CLEANUP SUBSCRIPTION
+    // CLEANUP
     // --------------------------------------------------
 
     return () => {
@@ -275,17 +222,9 @@ export function useScheduleRealtime() {
       clearTimeout(timer);
       clearInterval(interval);
 
-      window.removeEventListener(
-        "online",
-        handleOnline
-      );
-
-      document.removeEventListener(
-        "visibilitychange",
-        handleVisibilityChange
-      );
+      appStateSubscription.remove();
 
       void supabase.removeChannel(channel);
     };
-  }, [queryClient, router]);
+  }, [supabase, enabled]);
 }

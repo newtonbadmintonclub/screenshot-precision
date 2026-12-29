@@ -1,7 +1,7 @@
 import { SessionPlayers } from "@/components/Member";
 import { activeByEvent } from "@/lib/ticket-state";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } from "react-native";
 
 import { SegmentedControl } from "@/components/native";
@@ -24,6 +24,7 @@ import { readable } from "@/lib/layout";
 import { useSession } from "@/lib/newton-auth";
 import { space } from "@/lib/theme";
 import { useApi } from "@/lib/use-api";
+import { subscribeScheduleUpdates } from "@/lib/schedule-sync";
 
 const LEVELS = ["Beginner", "Intermediate", "Advance"] as const;
 type Level = (typeof LEVELS)[number];
@@ -47,6 +48,25 @@ export default function DaftarScreen() {
   const [error, setError] = useState<string | null>(null);
   const [ticket, setTicket] = useState<CreateBookingOutput | null>(null);
 
+  const submitting = useRef(false);
+  const [validating, setValidating] = useState(false);
+  const refreshRef = useRef(async () => {});
+  useEffect(() => {
+    refreshRef.current = async () => {
+      await Promise.allSettled([
+        Promise.resolve().then(() => events.refresh()),
+        ...(signedIn ? [Promise.resolve().then(() => mine.refresh())] : []),
+      ]);
+    };
+  }, [events.refresh, mine.refresh, signedIn]);
+
+  useEffect(() => subscribeScheduleUpdates(() => refreshRef.current()), []);
+
+  const registrationBlocked =
+    busy || validating || sessionLoading || !signedIn ||
+    !event || events.loading || events.refreshing || Boolean(events.error) ||
+    mine.loading || mine.refreshing || Boolean(mine.error) || !mine.data || Boolean(existing);
+
   // Start from what the player told the club last time.
   useEffect(() => {
     if (prefilled || !profile.data) return;
@@ -60,13 +80,21 @@ export default function DaftarScreen() {
   }, [prefilled, profile.data]);
 
   async function submit() {
-    if (!event) return;
+    if (registrationBlocked || submitting.current || !event) return;
     if (name.trim().length < 2) return setError("Tulis nama kamu, minimal 2 huruf.");
     if (!/^[0-9+ -]{8,20}$/.test(whatsapp.trim()))
       return setError("Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.");
+    submitting.current = true;
     setBusy(true);
     setError(null);
     try {
+      setValidating(true);
+      const latest = await listEvents();
+      if (!latest.events.some((item) => item.id === event.id)) {
+        setError("Jadwal ini sudah tidak tersedia. Pilih jadwal lain.");
+        await refreshRef.current();
+        return;
+      }
       const result = await createBooking({
         eventId: event.id,
         playerName: name.trim(),
@@ -75,19 +103,40 @@ export default function DaftarScreen() {
       });
       success();
       setTicket(result);
+      await refreshRef.current();
     } catch (e) {
+      void refreshRef.current();
       setError(
         e instanceof ApiError && e.status === 409
-          ? e.message
+          ? "Pendaftaran tidak dapat dilanjutkan. Jadwal atau booking mungkin sudah berubah."
           : "Pendaftaran belum terkirim. Periksa koneksi lalu coba lagi.",
       );
     } finally {
+      setValidating(false);
+      submitting.current = false;
       setBusy(false);
     }
   }
 
+  if (ticket && (!event || events.error || events.refreshing || events.loading || mine.refreshing || mine.error || !existing)) {
+    return (
+      <ScrollView className="flex-1 bg-background"
+        contentContainerStyle={[readable, { padding: space.margin, gap: space.item }]}>
+        <Text accessibilityRole="header" className="font-display text-[24px]">
+          Pendaftaran tercatat
+        </Text>
+        <Text selectable>{ticket.code}</Text>
+        <Text className="text-muted-foreground">
+          Periksa status terbaru tiket sebelum melakukan pembayaran.
+        </Text>
+        <Button onPress={() => router.dismissTo("/tiket")}>Lihat tiket saya</Button>
+      </ScrollView>
+    );
+  }
+
   if (ticket && event) {
-    const waiting = ticket.status === "waiting_list";
+    const waiting = existing?.status === "waiting_list";
+    const canPay = existing?.status === "pending_verification" || existing?.status === "awaiting_payment";
     return (
       <ScrollView
         className="flex-1 bg-background"
@@ -112,20 +161,20 @@ export default function DaftarScreen() {
           <Text className="mt-inline text-[13px] text-[#B6C6DA]">
             {waiting && ticket.waitlistPosition
               ? `Antrean no. ${ticket.waitlistPosition}`
-              : statusLabel(ticket.status)}
+              : statusLabel(existing?.status ?? ticket.status)}
           </Text>
         </View>
-        {!waiting ? (
+        {canPay ? (
           <Text className="pt-stack text-[15px] leading-[21px] text-muted-foreground">
             Bayar {formatRp(ticket.amount)} lewat transfer. Nomor rekening dikirim Admin lewat
             WhatsApp.
           </Text>
-        ) : (
+        ) : waiting ? (
           <Text className="pt-stack text-[15px] leading-[21px] text-muted-foreground">
             Kamu dikabari begitu ada slot kosong. Belum ada yang perlu dibayar.
           </Text>
-        )}
-        {!waiting && links.data ? (
+        ) : null}
+        {canPay && links.data ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => void Linking.openURL(links.data!.adminWhatsappUrl)}
@@ -254,12 +303,14 @@ export default function DaftarScreen() {
                 ) : null}
                 <Pressable
                   accessibilityRole="button"
-                  disabled={busy}
+                  disabled={registrationBlocked}
+                  accessibilityState={{ disabled: registrationBlocked, busy }}
+                  style={{ opacity: registrationBlocked ? 0.55 : 1 }}
                   onPress={() => void submit()}
                   className="min-h-[52px] items-center justify-center rounded-control bg-[#F27405] px-margin active:opacity-85"
                 >
                   <Text className="font-heading text-[17px] text-[#0F2544]">
-                    {busy ? "Mengirim…" : full ? "Masuk waiting list" : "Daftar mabar"}
+                    {validating ? "Memeriksa jadwal…" : busy ? "Mengirim…" : events.refreshing || mine.refreshing ? "Memperbarui…" : full ? "Masuk waiting list" : "Daftar mabar"}
                   </Text>
                 </Pressable>
               </View>
