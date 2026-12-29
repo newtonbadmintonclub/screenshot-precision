@@ -1,3 +1,4 @@
+import { PlayerActivity, PlayerPhoto, PlayerInbox } from "@/components/PlayerActivity";
 import { MemberPanel } from "@/components/Member";
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { symbolProps } from "@/lib/symbols";
@@ -124,16 +125,9 @@ function Account() {
           {profile.data ? (
             <View className="gap-stack rounded-card bg-[#0F2544] p-margin">
               <View className="mb-item flex-row items-center gap-item">
-                <View className="size-[54px] items-center justify-center rounded-full bg-[#91EBE7]">
-                  <Text className="font-display text-[21px] text-[#0F2544]">
-                    {(profile.data.fullName?.trim() || "Pemain")
-                      .split(/\s+/)
-                      .slice(0, 2)
-                      .map((n) => n[0])
-                      .join("")
-                      .toUpperCase()}
-                  </Text>
-                </View>
+                {session && (
+                  <PlayerPhoto id={session.user.id} name={profile.data.fullName || "Pemain"} />
+                )}
                 <View className="flex-1">
                   <Text className="text-[12px] tracking-[2px] text-[#91EBE7]">
                     PEMAIN NEWTON BC
@@ -161,6 +155,8 @@ function Account() {
 
       {signedIn && profile.data ? (
         <View className="mx-margin">
+          <PlayerInbox />
+          <PlayerActivity />
           <MemberPanel key={session?.user.id} profile={profile.data} refresh={profile.retry} />
         </View>
       ) : null}

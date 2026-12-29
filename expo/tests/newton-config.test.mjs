@@ -51,3 +51,21 @@ test("allows local HTTP only for development and explicit loopback/emulator", ()
   assert.equal(resolveMobileConfig({ ...staging, apiUrl: "http://localhost:3000" }).ok, false);
   assert.equal(resolveMobileConfig({ ...staging, environment: "development", apiUrl: "http://192.168.0.1:3000" }).ok, false);
 });
+
+test("APK preview keeps the staging API path and pins its matching database", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { build } = JSON.parse(readFileSync(new URL("../eas.json", import.meta.url), "utf8"));
+  const env = build.preview.env;
+  const input = {
+    environment: env.EXPO_PUBLIC_NEWTON_ENV,
+    apiUrl: env.EXPO_PUBLIC_NEWTON_API_URL,
+    supabaseUrl: env.EXPO_PUBLIC_NEWTON_SUPABASE_URL,
+    publishableKey: env.EXPO_PUBLIC_NEWTON_SUPABASE_PUBLISHABLE_KEY,
+  };
+  const result = resolveMobileConfig(input);
+  assert.equal(result.ok, true);
+  assert.equal(result.apiUrl, "https://omezqvllcreewpcguftp.supabase.co/functions/v1/mobile-api");
+  assert.equal(resolveMobileConfig({ ...input, supabaseUrl: staging.supabaseUrl }).ok, false);
+  assert.equal(resolveMobileConfig({ ...input, environment: "production" }).ok, false);
+  assert.equal(resolveMobileConfig({ ...input, apiUrl: input.apiUrl + "/other" }).ok, false);
+});
