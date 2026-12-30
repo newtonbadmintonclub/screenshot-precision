@@ -1,0 +1,61 @@
+name: Newton Payment Bridge production-pilot APK
+on:
+  push:
+    branches: [main]
+    paths: ['payment-bridge/**', '.github/workflows/payment-bridge-production-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: payment-bridge-production-pilot
+  cancel-in-progress: true
+jobs:
+  apk:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Build and test (JDK 17, Gradle 8.10.2)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          mkdir -p "$RUNNER_TEMP/bridge-test" "$RUNNER_TEMP/gradle-wrapper"
+          javac -d "$RUNNER_TEMP/bridge-test" payment-bridge/app/src/main/java/id/newtonbc/bridge/MerchantParser.java payment-bridge/tests/ParserTest.java
+          java -cp "$RUNNER_TEMP/bridge-test" ParserTest
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1 || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+            export ANDROID_SDK_ROOT="$ANDROID_HOME"
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl --fail --location --retry 2 https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+            unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$ANDROID_HOME/cmdline-tools"
+            mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-35" "build-tools;35.0.0"
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > payment-bridge/local.properties
+          curl --fail --location --retry 2 https://services.gradle.org/distributions/gradle-8.10.2-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          curl --fail --location --retry 2 https://services.gradle.org/distributions/gradle-8.10.2-bin.zip.sha256 -o "$RUNNER_TEMP/gradle.sha256"
+          printf '%s  %s\n' "$(tr -d '\r\n' < "$RUNNER_TEMP/gradle.sha256")" "$RUNNER_TEMP/gradle.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gradle-8.10.2/bin/gradle" -p "$GITHUB_WORKSPACE/payment-bridge" --no-daemon --console=plain assembleRelease -PbridgeProduction=true
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp payment-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/NewtonPaymentBridge-production-pilot.apk"
+          cd "$RUNNER_TEMP/apk"
+          sha256sum NewtonPaymentBridge-production-pilot.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: NewtonPaymentBridge-production-pilot
+          path: ${{ runner.temp }}/apk/
+          retention-days: 1
+          if-no-files-found: error

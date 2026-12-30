@@ -60,7 +60,7 @@ export function GoPayNoticeMatch({ onSelectCode }: { onSelectCode: (code: string
     <Card className="rounded-2xl border-slate-200 bg-white shadow-sm">
       <CardHeader className="pb-3">
         <CardTitle className="text-lg text-[#142b4d]">Pencocokan notifikasi GoPay</CardTitle>
-        <p className="text-sm text-slate-600">Simulasi staging. Cari kandidat booking dari nominal dan waktu notifikasi, lalu cocokkan secara manual di riwayat merchant.</p>
+        <p className="text-sm text-slate-600">Cari kandidat booking dari nominal dan waktu notifikasi. Notifikasi bukan bukti pembayaran; cocokkan referensi transaksi secara manual di riwayat GoPay Merchant.</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <GoPayBridgeAdmin disabled={busy} onPick={(gross,at)=>{setAmount(String(gross));setTime(new Date(Date.parse(at)+7*3600000).toISOString().slice(0,16));setReference("");clear();}} />

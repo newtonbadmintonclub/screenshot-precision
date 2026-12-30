@@ -1,3 +1,4 @@
+import {isGoPaySimulation} from "@/lib/newton-db";
 import {useState} from "react";
 import {useQuery,useQueryClient} from "@tanstack/react-query";
 import {z} from "zod";
@@ -33,16 +34,16 @@ export function GoPayBridgeAdmin({onPick,disabled=false}:{onPick:(amount:number,
   }
   const date=(at:string)=>new Date(at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"});
   return <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-bold text-[#142b4d]">Newton Payment Bridge • Staging</h3><p className="text-xs text-slate-600">Perangkat Admin, sinyal belum terverifikasi.</p></div><Button type="button" disabled={busy||!!token} onClick={pair}>Buat token perangkat</Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-bold text-[#142b4d]">Newton Payment Bridge • {isGoPaySimulation()?"Staging":"Production (Pilot)"}</h3><p className="text-xs text-slate-600">Perangkat Admin, sinyal belum terverifikasi.</p></div><Button type="button" disabled={busy||!!token} onClick={pair}>Buat token perangkat</Button></div>
     {token&&<div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
       <p className="text-sm font-semibold">Token ditampilkan sekali. Masukkan langsung ke aplikasi Bridge pada HP Admin; jangan bagikan melalui chat.</p>
       <input aria-label="Token perangkat" type="password" readOnly value={token} autoComplete="off" className="w-full rounded border p-2"/>
       <div className="flex gap-2"><Button type="button" size="sm" onClick={async()=>{try{await navigator.clipboard.writeText(token);setMessage("Token disalin. Hapus dari clipboard setelah dipasangkan.");}catch{setMessage("Gagal menyalin token.");}}}>Salin token</Button><Button type="button" variant="outline" size="sm" onClick={()=>setToken(null)}>Sembunyikan</Button></div>
     </div>}
     {message&&<p role="status" className="text-sm text-slate-600">{message}</p>}
-    {(devices.isError||signals.isError)&&<p role="alert" className="text-sm text-red-700">Data Bridge staging gagal dimuat.</p>}
+    {(devices.isError||signals.isError)&&<p role="alert" className="text-sm text-red-700">Data Bridge gagal dimuat.</p>}
     <div className="space-y-1">
-      {(devices.data??[]).map(d=><div key={d.id} className="flex flex-wrap justify-between gap-2 rounded bg-white p-2 text-xs"><div>Perangkat {d.id.slice(0,8)} · {d.revoked_at?"Dicabut":new Date(d.expires_at)<=new Date()?"Kedaluwarsa":"Aktif"}<p>Terakhir terlihat: {d.last_seen_at?date(d.last_seen_at):"Belum ada sinyal"}</p></div>{!d.revoked_at&&<Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>revoke(d.id)}>Cabut akses</Button>}</div>)}
+      {(devices.data??[]).map(d=><div key={d.id} className="flex flex-wrap justify-between gap-2 rounded bg-white p-2 text-xs"><div>Perangkat {d.id.slice(0,8)} · {d.revoked_at?"Dicabut":new Date(d.expires_at)<=new Date()?"Kedaluwarsa":d.last_seen_at?"Pernah terhubung":"Menunggu koneksi"}<p>Terakhir terlihat: {d.last_seen_at?date(d.last_seen_at):"Belum terhubung ke server"}</p></div>{!d.revoked_at&&<Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>revoke(d.id)}>Cabut akses</Button>}</div>)}
     </div>
     <h4 className="text-sm font-semibold">Sinyal masuk (20 terbaru)</h4>
     {signals.isSuccess&&!signals.data.length&&<p className="text-sm text-slate-500">Belum ada sinyal.</p>}

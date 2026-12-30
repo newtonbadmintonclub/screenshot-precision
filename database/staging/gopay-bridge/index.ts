@@ -16,15 +16,16 @@ Deno.serve(async req=>{
     if(!body||typeof body!=="object"||Array.isArray(body))return reply(400,"invalid");
   }catch{return reply(400,"invalid");}
   const {eventKey,grossIdr,noticeAt}=body;
-  if(Object.keys(body).sort().join(",")!=="eventKey,grossIdr,noticeAt"||typeof eventKey!=="string"||! /^[a-f0-9]{64}$/.test(eventKey)
+  const ping=Object.keys(body).length===1&&body.kind==="ping";
+  if(!ping&&(Object.keys(body).sort().join(",")!=="eventKey,grossIdr,noticeAt"||typeof eventKey!=="string"||! /^[a-f0-9]{64}$/.test(eventKey)
    ||typeof grossIdr!=="number"||!Number.isInteger(grossIdr)||grossIdr<=0||grossIdr>2147483647
-   ||typeof noticeAt!=="string"||! /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(noticeAt)||!Number.isFinite(Date.parse(noticeAt)))return reply(400,"invalid");
+   ||typeof noticeAt!=="string"||! /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(noticeAt)||!Number.isFinite(Date.parse(noticeAt))))return reply(400,"invalid");
   const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(url!==STAGING||!key)return reply(503,"unavailable");
   try{
-    const res=await fetch(STAGING+"/rest/v1/rpc/record_gopay_bridge_hint",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({_token:token,_event_key:eventKey,_gross_idr:grossIdr,_notice_at:noticeAt}),signal:AbortSignal.timeout(8000)});
+    const res=await fetch(STAGING+"/rest/v1/rpc/"+(ping?"record_gopay_bridge_ping":"record_gopay_bridge_hint"),{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(ping?{_token:token}:{_token:token,_event_key:eventKey,_gross_idr:grossIdr,_notice_at:noticeAt}),signal:AbortSignal.timeout(8000)});
     if(!res.ok)return reply(503,"unavailable");
     const state=await res.json();
-    switch(state){case "accepted":case "duplicate":return reply(200,state);case "unauthorized":return reply(401,state);case "invalid":return reply(400,state);case "conflict":return reply(409,state);case "rate_limited":return reply(429,state);default:return reply(503,"unavailable");}
+    switch(state){case "connected":case "accepted":case "duplicate":return reply(200,state);case "unauthorized":return reply(401,state);case "invalid":return reply(400,state);case "conflict":return reply(409,state);case "rate_limited":return reply(429,state);default:return reply(503,"unavailable");}
   }catch{return reply(503,"unavailable");}
 });

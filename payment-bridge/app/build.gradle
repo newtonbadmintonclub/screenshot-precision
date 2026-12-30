@@ -1,13 +1,19 @@
 plugins { id 'com.android.application' }
+def bridgeProduction = providers.gradleProperty('bridgeProduction').orElse('false').get() == 'true'
 android {
     namespace 'id.newtonbc.bridge'
     compileSdk 35
+    buildFeatures { buildConfig true }
     defaultConfig {
-        applicationId 'id.newtonbc.bridge.staging'
+        applicationId(bridgeProduction ? 'id.newtonbc.bridge.production' : 'id.newtonbc.bridge.staging')
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0-staging'
+        versionCode 2
+        versionName(bridgeProduction ? '0.2.0-production-pilot' : '0.2.0-staging')
+        buildConfigField 'boolean', 'BRIDGE_PRODUCTION', bridgeProduction.toString()
+        buildConfigField 'String', 'BRIDGE_ENDPOINT', '"' + (bridgeProduction ? 'https://urijsqkxagpmxxmfhwcv.supabase.co/functions/v1/gopay-bridge' : 'https://omezqvllcreewpcguftp.supabase.co/functions/v1/gopay-bridge') + '"'
+        manifestPlaceholders = [bridgeLabel: bridgeProduction ? 'Newton Payment Bridge' : 'Newton Payment Bridge (Staging)']
     }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

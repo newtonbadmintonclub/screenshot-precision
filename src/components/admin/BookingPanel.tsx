@@ -1,6 +1,6 @@
-import { isGoPaySimulation } from "@/lib/newton-db";
+import { isGoPaySimulation, newtonDbConfig } from "@/lib/newton-db";
 import { GoPayNoticeMatch } from "./GoPayNoticeMatch";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays, CheckCircle2, Clock3, Download, Eye, ListChecks, Search, Ticket, X, MessageCircle,
@@ -93,6 +93,10 @@ function statusStyle(status: string) {
 }
 
 export function BookingPanel() {
+  const [showBridgeProduction, setShowBridgeProduction] = useState(false);
+  useEffect(() => {
+    setShowBridgeProduction(newtonDbConfig().environment === "production" && ["newtonbadmintonclub.my.id", "www.newtonbadmintonclub.my.id"].includes(window.location.hostname));
+  }, []);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<BookingStatus>("all");
   const [eventId, setEventId] = useState("all");
@@ -268,7 +272,7 @@ export function BookingPanel() {
         <SummaryCard label="Waiting list" value={summary.data?.waiting_list} icon={<ListChecks />} tint="purple" />
       </section>
 
-      {isGoPaySimulation() && <GoPayNoticeMatch onSelectCode={(code) => updateFilters({search: code, status: "all", eventId: "all"})} />}
+      {(isGoPaySimulation() || showBridgeProduction) && <GoPayNoticeMatch onSelectCode={(code) => updateFilters({search: code, status: "all", eventId: "all"})} />}
 
       <Card className="overflow-hidden rounded-2xl border-slate-200 bg-white shadow-sm">
         <CardHeader className="gap-4 border-b border-slate-100 pb-4">
