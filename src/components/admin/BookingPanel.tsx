@@ -509,7 +509,7 @@ function GoPayReconciliation({ booking }: { booking: BookingRow }) {
       });
       if(error) throw new Error(error.message);
     },
-    onSuccess:async()=>{setNotice("Dana uji tercatat. Tiket tidak berubah.");await client.invalidateQueries({queryKey:key});}
+    onSuccess:async()=>{setNotice("Dana uji tercatat. Periksa status booking terbaru.");await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["admin-bookings"]}),client.invalidateQueries({queryKey:["admin-booking-summary"]}),client.invalidateQueries({queryKey:["admin-overview"]})]);}
   });
   const refund=useMutation({
     mutationFn:async (input:{item:GoPayExceptionRow;form:FormData})=>{
@@ -523,13 +523,14 @@ function GoPayReconciliation({ booking }: { booking: BookingRow }) {
     },
     onSuccess:async()=>{setNotice("Status refund uji diperbarui.");await client.invalidateQueries({queryKey:key});}
   });
-  const eligible=booking.status==="cancelled" || !!booking.paid_at || (booking.status==="awaiting_payment"&&!!booking.payment_expires_at&&Date.parse(booking.payment_expires_at)<=Date.now());
+  const eligible=booking.status==="pending_verification" || booking.status==="cancelled" || !!booking.paid_at || (booking.status==="awaiting_payment"&&!!booking.payment_expires_at&&Date.parse(booking.payment_expires_at)<=Date.now());
   const disabled=record.isPending||refund.isPending;
   const inputClass="mt-1 block w-full rounded-lg border bg-white p-2";
   return <section className="mt-4 space-y-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-slate-900">
     <h3 className="font-bold">Rekonsiliasi QRIS • Staging</h3>
-    <p>Catat dana uji yang masuk terlambat, setelah pembatalan, atau lebih dari sekali. Tidak mengaktifkan tiket dan tidak mengirim uang.</p>
-    {eligible && <form className="space-y-2" onSubmit={event=>{event.preventDefault();if(!disabled&&window.confirm("Catat dana uji ini untuk booking "+booking.code+"?")) record.mutate(new FormData(event.currentTarget));}}>
+    <p>Catat dana uji yang masuk terlambat, setelah pembatalan, lebih dari sekali, atau dengan nominal salah. Tidak mengaktifkan tiket dan tidak mengirim uang.</p>
+    {booking.status==="pending_verification" && <p className="text-amber-800">Gunakan rekonsiliasi hanya jika nominal bukti yang cocok berbeda dari tagihan. Booking akan dibatalkan dan nominal yang benar-benar diterima masuk antrean refund penuh. Bayaran sesuai tagihan harus diverifikasi melalui formulir biasa.</p>}
+    {eligible && <form className="space-y-2" onSubmit={event=>{event.preventDefault();if(!disabled&&window.confirm(booking.status==="pending_verification"?"Catat nominal salah dan batalkan booking uji "+booking.code+"?":"Catat dana uji ini untuk booking "+booking.code+"?")) record.mutate(new FormData(event.currentTarget));}}>
       <label className="block">Nomor transaksi GoPay<input name="transaction" required minLength={6} maxLength={128} className={inputClass} /></label>
       <label className="block">Nominal bruto (Rp)<input name="amount" type="number" required min="1" step="1" className={inputClass} /></label>
       <label className="block">Waktu GoPay (WIB)<input name="time" type="datetime-local" step="60" required className={inputClass} /></label>
@@ -541,7 +542,7 @@ function GoPayReconciliation({ booking }: { booking: BookingRow }) {
     {items.isLoading && <p>Memuat riwayat…</p>}
     {items.isError && <p role="alert">Riwayat belum tersedia. Coba muat ulang.</p>}
     {items.data?.map(item=><div key={item.id} className="space-y-2 rounded-lg border bg-white p-3">
-      <strong>{item.category==="duplicate"?"Pembayaran tambahan":"Pembayaran terlambat/batal"} · {money(item.gross_idr)}</strong>
+      <strong>{item.category==="duplicate"?"Pembayaran tambahan":item.category==="amount_mismatch"?"Nominal tidak sesuai":"Pembayaran terlambat/batal"} · {money(item.gross_idr)}</strong>
       <p className="break-all text-xs">GoPay {item.transaction_id} • {dateTime(item.merchant_time)}</p>
       <p>{item.status==="refunded"?"Refund tercatat selesai":item.status==="processing"?"Sedang diproses":"Menunggu pemeriksaan"}</p>
       {item.status==="refunded"?<p className="break-all text-xs">Referensi refund {item.refund_reference}</p>:

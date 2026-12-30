@@ -223,7 +223,7 @@ type BaseBookingTable = Database["public"]["Tables"]["bookings"];
 
 export type GoPayExceptionRow = {
   id: string; booking_id: string; user_id: string; transaction_id: string; gross_idr: number;
-  merchant_time: string; category: "late_or_cancelled" | "duplicate";
+  merchant_time: string; category: "late_or_cancelled" | "duplicate" | "amount_mismatch";
   status: "pending_review" | "processing" | "refunded";
   matching_note: string; recorded_by: string; recorded_at: string; updated_at: string;
   refund_reference: string | null; refund_note: string | null; refunded_at: string | null; refunded_by: string | null;
