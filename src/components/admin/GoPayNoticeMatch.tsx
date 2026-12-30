@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { GoPayBridgeAdmin } from "./GoPayBridgeAdmin";
 import { supabase } from "@/lib/newton-client";
 
 const resultSchema = z.object({
@@ -62,6 +63,7 @@ export function GoPayNoticeMatch({ onSelectCode }: { onSelectCode: (code: string
         <p className="text-sm text-slate-600">Simulasi staging. Cari kandidat booking dari nominal dan waktu notifikasi, lalu cocokkan secara manual di riwayat merchant.</p>
       </CardHeader>
       <CardContent className="space-y-4">
+        <GoPayBridgeAdmin disabled={busy} onPick={(gross,at)=>{setAmount(String(gross));setTime(new Date(Date.parse(at)+7*3600000).toISOString().slice(0,16));setReference("");clear();}} />
         <form onSubmit={find} className="grid items-end gap-3 md:grid-cols-[1fr_1fr_1fr_auto]">
           <label className="space-y-1 text-sm font-medium text-slate-700">Nominal bruto (Rp)
             <input required inputMode="numeric" pattern="[0-9]+" maxLength={10} value={amount} disabled={busy} onChange={e => { setAmount(e.target.value); clear(); }} className="block h-10 w-full rounded-lg border border-slate-200 px-3" placeholder="20000"/>

@@ -230,6 +230,7 @@ export type GoPayExceptionRow = {
   refund_reference: string | null; refund_note: string | null; refunded_at: string | null; refunded_by: string | null;
 };
 type NewtonTables = {
+  newton_bridge_signals: Table<{id:string;device_id:string;event_key:string;gross_idr:number;notice_at:string;received_at:string},never,never>;
   newton_gopay_exceptions: Table<GoPayExceptionRow, never, never>;
   // Live club database fields; retain generated booking foreign keys.
   bookings: {
@@ -377,6 +378,9 @@ type NewtonTables = {
 };
 
 type NewtonFunctions = {
+  admin_create_bridge_device: {Args: Record<string,never>;Returns: unknown};
+  admin_list_bridge_devices: {Args: Record<string,never>;Returns: unknown};
+  admin_revoke_bridge_device: {Args: {_device_id:string};Returns: boolean};
   newton_session_roster: { Args: { p_event: string }; Returns: { display_name: string; initials: string; skill: string | null; is_me: boolean }[] };
   get_newton_qris_mode: { Args: Record<string, never>; Returns: string };
   player_push: { Args: { _action: string; _token?: string }; Returns: boolean };

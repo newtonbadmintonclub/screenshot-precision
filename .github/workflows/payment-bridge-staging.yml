@@ -1,0 +1,43 @@
+name: Newton Payment Bridge staging APK
+on:
+  push:
+    branches: [feat/mobile-mabar-qris-staging]
+    paths: ['payment-bridge/**', '.github/workflows/payment-bridge-staging.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: payment-bridge-staging
+  cancel-in-progress: true
+jobs:
+  apk:
+    if: github.ref == 'refs/heads/feat/mobile-mabar-qris-staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and test (JDK 17, Gradle 8.10.2)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          mkdir -p "$RUNNER_TEMP/bridge-test" "$RUNNER_TEMP/gradle-wrapper"
+          javac -d "$RUNNER_TEMP/bridge-test" payment-bridge/app/src/main/java/id/newtonbc/bridge/MerchantParser.java payment-bridge/tests/ParserTest.java
+          java -cp "$RUNNER_TEMP/bridge-test" ParserTest
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+          touch "$RUNNER_TEMP/gradle-wrapper/settings.gradle"
+          gradle -p "$RUNNER_TEMP/gradle-wrapper" wrapper --gradle-version 8.10.2 --distribution-type bin
+          "$RUNNER_TEMP/gradle-wrapper/gradlew" -p "$GITHUB_WORKSPACE/payment-bridge" --no-daemon --console=plain assembleDebug
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp payment-bridge/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/NewtonPaymentBridge-staging.apk"
+          cd "$RUNNER_TEMP/apk"
+          sha256sum NewtonPaymentBridge-staging.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: NewtonPaymentBridge-staging
+          path: ${{ runner.temp }}/apk/
+          retention-days: 1
+          if-no-files-found: error
