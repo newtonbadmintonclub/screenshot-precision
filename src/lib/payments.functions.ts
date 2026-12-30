@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { isGoPaySimulation } from "./newton-db";
 import { requireNewtonAuth } from "./newton-auth";
 
 export type QrisResult =
@@ -24,6 +25,7 @@ export const startQrisPayment = createServerFn({ method: "POST" })
       throw new Error("Tiket ini tidak menunggu pembayaran QRIS");
     }
     if (new Date(b.payment_expires_at) <= new Date()) return { state: "expired" };
+    if (isGoPaySimulation()) return { state: "unavailable", message: "Simulasi GoPay Merchant. Jangan kirim uang." };
     if (b.qr_string) {
       return { state: "awaiting", qrString: b.qr_string, expiresAt: b.payment_expires_at, amount: b.amount, code: b.code };
     }

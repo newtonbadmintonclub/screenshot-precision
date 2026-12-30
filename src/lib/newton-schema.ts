@@ -361,9 +361,9 @@ type NewtonTables = {
   // Feature-image columns that the live `events` table has but the stale
   // generated type does not.
   events: Table<
-    { image_url: string | null; image_path: string | null },
-    { image_url?: string | null; image_path?: string | null },
-    { image_url?: string | null; image_path?: string | null }
+    { image_url: string | null; image_path: string | null; status: string; deleted_at: string | null },
+    { image_url?: string | null; image_path?: string | null; status?: string; deleted_at?: string | null },
+    { image_url?: string | null; image_path?: string | null; status?: string; deleted_at?: string | null }
   >;
 };
 

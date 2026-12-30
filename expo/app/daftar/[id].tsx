@@ -1,3 +1,4 @@
+import { isGoPaySimulation } from "@/lib/newton-config.runtime";
 import { SessionPlayers } from "@/components/Member";
 import { activeByEvent } from "@/lib/ticket-state";
 import { router, useLocalSearchParams } from "expo-router";
@@ -117,15 +118,16 @@ export default function DaftarScreen() {
         </View>
         {!waiting ? (
           <Text className="pt-stack text-[15px] leading-[21px] text-muted-foreground">
-            Bayar {formatRp(ticket.amount)} lewat transfer. Nomor rekening dikirim Admin lewat
-            WhatsApp.
+            {isGoPaySimulation && ticket.status === "awaiting_payment"
+              ? "Simulasi QRIS " + formatRp(ticket.amount) + ". Jangan kirim uang. Buka tiket untuk melanjutkan verifikasi uji."
+              : "Bayar " + formatRp(ticket.amount) + " lewat transfer. Nomor rekening dikirim Admin lewat WhatsApp."}
           </Text>
         ) : (
           <Text className="pt-stack text-[15px] leading-[21px] text-muted-foreground">
             Kamu dikabari begitu ada slot kosong. Belum ada yang perlu dibayar.
           </Text>
         )}
-        {!waiting && links.data ? (
+        {!waiting && links.data && !(isGoPaySimulation && ticket.status === "awaiting_payment") ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => void Linking.openURL(links.data!.adminWhatsappUrl)}
@@ -247,7 +249,7 @@ export default function DaftarScreen() {
                 <Text className="text-[13px] leading-[18px] text-muted-foreground">
                   {full
                     ? "Sesi ini penuh. Kamu masuk waiting list dan dikabari kalau ada slot."
-                    : "Pembayaran lewat transfer; Admin mengirim nomor rekening lewat WhatsApp."}
+                    : isGoPaySimulation ? "Simulasi QRIS GoPay Merchant. Jangan kirim uang." : "Pembayaran lewat transfer; Admin mengirim nomor rekening lewat WhatsApp."}
                 </Text>
                 {error ? (
                   <Text className="text-[15px] leading-[21px] text-destructive">{error}</Text>

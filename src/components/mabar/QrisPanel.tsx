@@ -52,6 +52,7 @@ function Simulation({ bookingId }: { bookingId: string }) {
       row.status === "confirmed" ? <p>Tiket uji sudah aktif.</p> :
       row.status !== "awaiting_payment" || !timer?.ms ? <p>Sesi pembayaran tidak aktif.</p> :
       <><p>{row.code} • {formatRp(row.amount)} • Sisa waktu {timer.label}</p>
+      <p>Newton Badminton Club • Nominal uji sesuai tagihan.</p>
       <p>Sampaikan kode booking ke Admin untuk simulasi verifikasi. Tiket aktif setelah Admin mengonfirmasi.</p></>}
   </div>;
 }
