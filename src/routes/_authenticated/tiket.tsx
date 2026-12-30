@@ -206,6 +206,7 @@ function TicketCard({ booking: b, past = false }: { booking: MyBooking; past?: b
             {b.player_name} • {b.level} • {b.payment_method === "qris" ? "QRIS" : b.payment_method === "transfer" ? "Transfer Manual" : "Waiting List"}
             {b.amount ? ` • ${formatRp(b.amount)}` : ""}
           </p>
+          {isGoPaySimulation() && b.payment_method === "qris" && (expiredHold || b.status === "cancelled") && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Jika pembayaran terlanjur dilakukan, jangan bayar lagi. Hubungi Admin dengan kode {b.code} dan bukti pembayaran yang sudah menutupi data pribadi.</p>}
           {!past && (
             <div className="flex flex-wrap gap-2 pt-1">
               {b.status === "waiting_list" && b.waitlist_offer_expires_at && new Date(b.waitlist_offer_expires_at) > new Date() && (

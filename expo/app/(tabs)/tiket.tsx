@@ -107,6 +107,11 @@ function TicketRow({
             <Button variant="tinted" onPress={() => void refresh()}>Perbarui status pembayaran</Button>
           </View>
         ) : null}
+        {isGoPaySimulation && booking.paymentMethod === "qris" && (expired || booking.status === "cancelled") ? (
+          <View className="gap-stack p-item">
+            <Text>Jika pembayaran sudah terlanjur dilakukan, jangan bayar lagi. Hubungi Admin dengan kode {booking.code} dan bukti pembayaran yang sudah menutupi data pribadi. Admin akan mencocokkan transaksi sebelum refund.</Text>
+          </View>
+        ) : null}
         {expanded && (
           <View className="gap-stack pb-inset">
             {booking.status === "confirmed" && !archived(booking, now) ? (

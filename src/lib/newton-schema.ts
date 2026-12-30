@@ -221,7 +221,15 @@ type BookingPaymentFields = {
 
 type BaseBookingTable = Database["public"]["Tables"]["bookings"];
 
+export type GoPayExceptionRow = {
+  id: string; booking_id: string; user_id: string; transaction_id: string; gross_idr: number;
+  merchant_time: string; category: "late_or_cancelled" | "duplicate";
+  status: "pending_review" | "processing" | "refunded";
+  matching_note: string; recorded_by: string; recorded_at: string; updated_at: string;
+  refund_reference: string | null; refund_note: string | null; refunded_at: string | null; refunded_by: string | null;
+};
 type NewtonTables = {
+  newton_gopay_exceptions: Table<GoPayExceptionRow, never, never>;
   // Live club database fields; retain generated booking foreign keys.
   bookings: {
     Row: BaseBookingTable["Row"] & BookingPaymentFields;
@@ -402,6 +410,8 @@ type NewtonFunctions = {
     Args: { _booking_id: string; _payment_method: string };
     Returns: unknown;
   };
+  admin_record_gopay_exception: { Args: { _booking_id: string; _transaction_id: string; _gross_idr: number; _merchant_time: string; _matching_note: string; _checked_success: boolean }; Returns: string };
+  admin_update_gopay_exception: { Args: { _exception_id: string; _status: string; _note: string; _refund_reference?: string | null; _checked_refunded?: boolean }; Returns: string };
   admin_reject_gopay: { Args: { _booking_id: string; _reason: string; _checked_no_payment: boolean }; Returns: string };
   admin_verify_gopay: {
     Args: { _booking_id: string; _transaction_id: string; _gross_idr: number; _merchant_time: string; _checked_success: boolean };
