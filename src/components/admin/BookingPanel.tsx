@@ -1,4 +1,5 @@
 import { isGoPaySimulation } from "@/lib/newton-db";
+import { GoPayNoticeMatch } from "./GoPayNoticeMatch";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -266,6 +267,8 @@ export function BookingPanel() {
         <SummaryCard label="Verifikasi pembayaran" value={summary.data?.pending_verification} icon={<Ticket />} tint="blue" />
         <SummaryCard label="Waiting list" value={summary.data?.waiting_list} icon={<ListChecks />} tint="purple" />
       </section>
+
+      {isGoPaySimulation() && <GoPayNoticeMatch onSelectCode={(code) => updateFilters({search: code, status: "all", eventId: "all"})} />}
 
       <Card className="overflow-hidden rounded-2xl border-slate-200 bg-white shadow-sm">
         <CardHeader className="gap-4 border-b border-slate-100 pb-4">
