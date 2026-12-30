@@ -133,6 +133,9 @@ function keyFetch(key) {
 		});
 	};
 }
+function isGoPaySimulation() {
+	return newtonDbConfig().url === "https://omezqvllcreewpcguftp.supabase.co";
+}
 var NEWTON_SUPABASE_URL, NEWTON_SUPABASE_PUBLISHABLE_KEY;
 var init_newton_db = __esmMin((() => {
 	NEWTON_SUPABASE_URL = "https://urijsqkxagpmxxmfhwcv.supabase.co";
@@ -542,14 +545,15 @@ function quotaState(filled, quotaMax) {
 	};
 }
 /** What a player may do with a ticket, on the website and in the phone app. */
-function ticketActions(status, paymentMethod, paymentExpiresAt, now = /* @__PURE__ */ new Date()) {
+function ticketActions(status, paymentMethod, paymentExpiresAt, now = /* @__PURE__ */ new Date(), manualQris = false) {
 	const expiredHold = status === "awaiting_payment" && paymentExpiresAt !== null && new Date(paymentExpiresAt) <= now;
 	const can = canRequestChange(status);
+	const claim = manualQris && paymentMethod === "qris" && status === "pending_verification";
 	return {
-		canCancel: can.cancel && !expiredHold && !(status === "pending_verification" && paymentMethod === "qris"),
+		canCancel: can.cancel && !expiredHold && !claim,
 		cancelIsInstant: status === "awaiting_payment" || status === "waiting_list",
-		canSwap: can.swap && !(status === "pending_verification" && paymentMethod === "qris"),
-		canUploadProof: (status === "pending_verification" && paymentMethod === "transfer") || (status === "awaiting_payment" && paymentMethod === "qris" && paymentExpiresAt !== null && !expiredHold)
+		canSwap: can.swap && !claim,
+		canUploadProof: status === "pending_verification" && paymentMethod === "transfer" || manualQris && paymentMethod === "qris" && status === "awaiting_payment" && paymentExpiresAt !== null && !expiredHold
 	};
 }
 //#endregion
@@ -567,15 +571,15 @@ var Route$11 = createFileRoute("/api/public/bookings/$id/change")({ server: { ha
 	output: z.object({ status: z.string() }),
 	handler: async ({ input, request, userId }) => {
 		const sb = clubClientFor(request);
-		const { data: booking, error: readError } = await sb.from("bookings").select("id,status,payment_method,payment_expires_at").eq("id", input.id).eq("user_id", userId).maybeSingle();
+		const { data: booking, error: readError } = await sb.from("bookings").select("id,status,payment_method,payment_provider,payment_expires_at").eq("id", input.id).eq("user_id", userId).maybeSingle();
 		if (readError) throw readError;
-		if (!booking) throw apiError(404, "Tiket tidak ditemukan");
-		const actions = ticketActions(booking.status, booking.payment_method, booking.payment_expires_at);
+		if (!booking) throw apiError(404, "Pendaftaran tidak ditemukan");
+		const actions = ticketActions(booking.status, booking.payment_method, booking.payment_expires_at, /* @__PURE__ */ new Date(), booking.payment_provider === "gopay_manual");
 		if (input.type === "cancel") {
-			if (!actions.canCancel) throw apiError(409, "Tiket ini tidak bisa dibatalkan.");
+			if (!actions.canCancel) throw apiError(409, "Pendaftaran ini tidak bisa dibatalkan.");
 			if (!actions.cancelIsInstant && input.reason.length < 3) throw apiError(400, "Tulis alasan pembatalan.");
 		} else {
-			if (!actions.canSwap) throw apiError(409, "Tiket ini tidak bisa dioper.");
+			if (!actions.canSwap) throw apiError(409, "Pendaftaran ini tidak bisa dioper.");
 			if ((input.replacementName ?? "").length < 2) throw apiError(400, "Tulis nama player pengganti.");
 			if (!/^[0-9+ -]{8,20}$/.test(input.replacementWhatsapp ?? "")) throw apiError(400, "Nomor WhatsApp pengganti belum benar.");
 		}
@@ -601,10 +605,10 @@ var EXTENSION = {
 };
 async function proofTicket(request, id, userId) {
 	const sb = clubClientFor(request);
-	const { data, error } = await sb.from("bookings").select("id,status,payment_method,payment_expires_at").eq("id", id).eq("user_id", userId).maybeSingle();
+	const { data, error } = await sb.from("bookings").select("id,status,payment_method,payment_provider,payment_expires_at").eq("id", id).eq("user_id", userId).maybeSingle();
 	if (error) throw error;
-	if (!data) throw apiError(404, "Tiket tidak ditemukan");
-	if (!ticketActions(data.status, data.payment_method, data.payment_expires_at).canUploadProof) throw apiError(409, "Tiket ini tidak sedang menunggu bukti pembayaran.");
+	if (!data) throw apiError(404, "Pendaftaran tidak ditemukan");
+	if (!ticketActions(data.status, data.payment_method, data.payment_expires_at, /* @__PURE__ */ new Date(), data.payment_provider === "gopay_manual").canUploadProof) throw apiError(409, "Pendaftaran ini tidak sedang menunggu bukti pembayaran.");
 	return sb;
 }
 var Route$10 = createFileRoute("/api/public/bookings/$id/proof")({ server: { handlers: apiHandlers(apiPost({
@@ -649,6 +653,27 @@ var Route$10 = createFileRoute("/api/public/bookings/$id/proof")({ server: { han
 	}
 })) } });
 //#endregion
+//#region src/lib/event-lifecycle.ts
+function lifecycleColumnsMissing(error) {
+	return typeof error === "object" && error !== null && error.code === "42703";
+}
+/** Rows without lifecycle columns count as active and not deleted. */
+function eventIsActive(event) {
+	if (!event) return false;
+	return (event.status ?? "active") === "active" && (event.deleted_at ?? null) === null;
+}
+//#endregion
+//#region src/lib/gopay-qr.ts
+init_newton_db();
+function resolveQrisMode(raw, url) {
+	if (raw === "live" && url === "https://urijsqkxagpmxxmfhwcv.supabase.co") return "live";
+	if (raw === "simulation" && url === "https://omezqvllcreewpcguftp.supabase.co") return "simulation";
+	return "disabled";
+}
+function payableQr(mode, b, active, now = Date.now()) {
+	return null;
+}
+//#endregion
 //#region src/lib/api-schemas/club.ts
 var timestamp = z.iso.datetime({ offset: true });
 var ClubEvent = z.object({
@@ -683,6 +708,8 @@ var ClubBooking = z.object({
 	code: z.string(),
 	status: z.string(),
 	paymentMethod: z.string().nullable(),
+	paymentProvider: z.string().nullable().optional(),
+	qrPayload: z.string().nullable().optional(),
 	waitlistPosition: z.number().nullable(),
 	amount: z.number(),
 	playerName: z.string(),
@@ -720,35 +747,60 @@ var ClubProfile = z.object({
 });
 //#endregion
 //#region src/routes/api/public/bookings.ts
+init_newton_db();
 init_newton_api_server();
 var iso = (value) => value ? new Date(value).toISOString() : null;
 var Route$9 = createFileRoute("/api/public/bookings")({ server: { handlers: apiHandlers(apiGet({
 	name: "listMyBookings",
-	output: z.object({ bookings: z.array(ClubBooking) }),
+	output: z.object({
+		bookings: z.array(ClubBooking),
+		qrisMode: z.enum([
+			"disabled",
+			"simulation",
+			"live"
+		]).optional()
+	}),
 	handler: async ({ request, userId }) => {
-		const { data, error } = await clubClientFor(request).from("bookings").select("id,event_id,code,status,payment_method,payment_expires_at,payment_proof_uploaded_at,waitlist_position,amount,player_name,created_at,events(title,starts_at,time_slots,venue)").eq("user_id", userId).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(100);
+		const sbMine = clubClientFor(request);
+		const findBookings = (eventColumns) => sbMine.from("bookings").select(`id,event_id,code,status,payment_method,payment_provider,payment_expires_at,payment_proof_uploaded_at,waitlist_position,amount,player_name,created_at,events(${eventColumns})`).eq("user_id", userId).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(100);
+		let mine = await findBookings("title,starts_at,time_slots,venue,status,deleted_at");
+		if (lifecycleColumnsMissing(mine.error)) mine = await findBookings("title,starts_at,time_slots,venue");
+		const { data, error } = mine;
 		if (error) throw error;
-		return { bookings: (data ?? []).map((b) => {
-			const event = Array.isArray(b.events) ? b.events[0] : b.events;
-			return {
-				id: b.id,
-				eventId: b.event_id,
-				paymentExpiresAt: iso(b.payment_expires_at),
-				code: b.code,
-				status: b.status,
-				paymentMethod: b.payment_method,
-				waitlistPosition: b.waitlist_position,
-				amount: b.amount,
-				playerName: b.player_name,
-				createdAt: new Date(b.created_at).toISOString(),
-				eventTitle: event?.title ?? null,
-				eventStartsAt: iso(event?.starts_at),
-				eventTimeSlots: event?.time_slots ?? null,
-				eventVenue: event?.venue ?? null,
-				proofUploadedAt: iso(b.payment_proof_uploaded_at),
-				...ticketActions(b.status, b.payment_method, b.payment_expires_at)
-			};
-		}) };
+		const modeResult = await sbMine.rpc("get_newton_qris_mode", {});
+		const qrisMode = resolveQrisMode(modeResult.error ? null : modeResult.data, newtonDbConfig().url);
+		return {
+			qrisMode,
+			bookings: (data ?? []).map((b) => {
+				const event = Array.isArray(b.events) ? b.events[0] : b.events;
+				const eventIsActive$1 = eventIsActive(event);
+				const actions = ticketActions(b.status, b.payment_method, b.payment_expires_at, /* @__PURE__ */ new Date(), b.payment_provider === "gopay_manual");
+				return {
+					id: b.id,
+					eventId: b.event_id,
+					paymentExpiresAt: iso(b.payment_expires_at),
+					code: b.code,
+					status: b.status,
+					paymentMethod: b.payment_method,
+					paymentProvider: b.payment_provider,
+					qrPayload: payableQr(qrisMode, b, eventIsActive$1),
+					waitlistPosition: b.waitlist_position,
+					amount: b.amount,
+					playerName: b.player_name,
+					createdAt: new Date(b.created_at).toISOString(),
+					eventTitle: event?.title ?? null,
+					eventStartsAt: iso(event?.starts_at),
+					eventTimeSlots: event?.time_slots ?? null,
+					eventVenue: event?.venue ?? null,
+					proofUploadedAt: iso(b.payment_proof_uploaded_at),
+					...actions,
+					canCancel: eventIsActive$1 && actions.canCancel,
+					cancelIsInstant: eventIsActive$1 && actions.cancelIsInstant,
+					canSwap: eventIsActive$1 && actions.canSwap,
+					canUploadProof: eventIsActive$1 && actions.canUploadProof
+				};
+			})
+		};
 	}
 }), apiPost({
 	name: "createBooking",
@@ -756,7 +808,8 @@ var Route$9 = createFileRoute("/api/public/bookings")({ server: { handlers: apiH
 		eventId: z.uuid(),
 		playerName: z.string().trim().min(2).max(80),
 		whatsapp: z.string().trim().regex(/^[0-9+ -]{8,20}$/),
-		level: z.enum(PLAYER_LEVELS)
+		level: z.enum(PLAYER_LEVELS),
+		paymentMethod: z.enum(["qris", "transfer"]).optional()
 	}),
 	output: z.object({
 		id: z.uuid(),
@@ -767,11 +820,33 @@ var Route$9 = createFileRoute("/api/public/bookings")({ server: { handlers: apiH
 	}),
 	handler: async ({ input, request, userId }) => {
 		const sb = clubClientFor(request);
-		const [event, quota] = await Promise.all([sb.from("events").select("id,quota_max").eq("id", input.eventId).maybeSingle(), sb.rpc("event_quota")]);
+		const findEvent = (columns) => sb.from("events").select(columns).eq("id", input.eventId).maybeSingle();
+		let [eventRow, quota] = await Promise.all([findEvent("id,quota_max,starts_at,status,deleted_at"), sb.rpc("event_quota")]);
+		if (lifecycleColumnsMissing(eventRow.error)) eventRow = await findEvent("id,quota_max,starts_at");
+		const event = {
+			error: eventRow.error,
+			data: eventRow.data ? {
+				...eventRow.data,
+				status: eventRow.data.status ?? "active",
+				deleted_at: eventRow.data.deleted_at ?? null
+			} : null
+		};
 		if (event.error) throw event.error;
-		if (quota.error) throw quota.error;
 		if (!event.data) throw apiError(404, "Jadwal tidak ditemukan");
-		const paymentMethod = quotaState((quota.data ?? []).find((q) => q.event_id === input.eventId)?.filled ?? 0, event.data.quota_max).isFull ? "" : "qris";
+		if (event.data.deleted_at !== null) throw apiError(409, "Jadwal sudah tidak tersedia");
+		if (event.data.status === "cancelled") throw apiError(409, "Jadwal mabar telah dibatalkan oleh Admin");
+		if (event.data.status === "archived") throw apiError(409, "Jadwal mabar telah diarsipkan");
+		if (event.data.status === "completed") throw apiError(409, "Jadwal mabar telah selesai");
+		if (event.data.status !== "active") throw apiError(409, "Pendaftaran jadwal tidak tersedia");
+		const startsAt = new Date(event.data.starts_at).getTime();
+		if (!Number.isFinite(startsAt) || startsAt <= Date.now()) throw apiError(409, "Pendaftaran jadwal sudah ditutup");
+		if (quota.error) throw quota.error;
+		const filled = (quota.data ?? []).find((q) => q.event_id === input.eventId)?.filled ?? 0;
+		const paymentMode = await sb.rpc("get_newton_qris_mode", {});
+		const qrisMode = resolveQrisMode(paymentMode.error ? null : paymentMode.data, newtonDbConfig().url);
+		const requested = input.paymentMethod ?? (isGoPaySimulation() ? "qris" : "transfer");
+		const paymentMethod = quotaState(filled, event.data.quota_max).isFull ? "" : requested;
+		if (paymentMethod === "qris" && qrisMode === "disabled") throw apiError(409, "QRIS belum tersedia. Pilih transfer manual.");
 		const { data, error } = await sb.rpc("book_event", {
 			_event_id: input.eventId,
 			_player_name: input.playerName,
@@ -804,11 +879,22 @@ var Route$8 = createFileRoute("/api/public/events")({ server: { handlers: apiHan
 	input: z.object({ eventId: z.uuid() }),
 	output: z.object({ players: z.array(z.object({
 		initials: z.string(),
+		display_name: z.string().optional(),
 		skill: z.string().nullable(),
 		is_me: z.boolean()
 	})) }),
 	handler: async ({ input, request }) => {
-		const { data, error } = await clubClientFor(request).rpc("mobile_session_players", { p_event: input.eventId });
+		const sb = clubClientFor(request);
+		const findEvent = (lifecycle) => {
+			const q = sb.from("events").select("id").eq("id", input.eventId);
+			return (lifecycle ? q.eq("status", "active").is("deleted_at", null) : q).maybeSingle();
+		};
+		let found = await findEvent(true);
+		if (lifecycleColumnsMissing(found.error)) found = await findEvent(false);
+		const { data: event, error: eventError } = found;
+		if (eventError) throw eventError;
+		if (!event) throw apiError(404, "Jadwal sudah tidak tersedia");
+		const { data, error } = await sb.rpc("newton_session_roster", { p_event: input.eventId });
 		if (error) throw error;
 		return { players: data ?? [] };
 	}
@@ -819,7 +905,12 @@ var Route$8 = createFileRoute("/api/public/events")({ server: { handlers: apiHan
 	handler: async () => {
 		const sb = clubClient();
 		const since = (/* @__PURE__ */ new Date(Date.now() - 108e5)).toISOString();
-		const [events, quota] = await Promise.all([sb.from("events").select("id,title,event_type,starts_at,time_slots,venue,address,maps_url,price,quota_max").gte("starts_at", since).order("starts_at", { ascending: true }).order("id", { ascending: true }).limit(60), sb.rpc("event_quota")]);
+		const findEvents = (lifecycle) => {
+			const q = sb.from("events").select("id,title,event_type,starts_at,time_slots,venue,address,maps_url,price,quota_max");
+			return (lifecycle ? q.eq("status", "active").is("deleted_at", null) : q).gte("starts_at", since).order("starts_at", { ascending: true }).order("id", { ascending: true }).limit(60);
+		};
+		let [events, quota] = await Promise.all([findEvents(true), sb.rpc("event_quota")]);
+		if (lifecycleColumnsMissing(events.error)) events = await findEvents(false);
 		if (events.error) throw events.error;
 		if (quota.error) throw quota.error;
 		const byId = new Map((quota.data ?? []).map((q) => [q.event_id, q]));

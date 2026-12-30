@@ -33,6 +33,13 @@
               "Intermediate",
               "Advance"
             ]
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "qris",
+              "transfer"
+            ]
           }
         },
         "required": [
@@ -668,6 +675,26 @@
                     }
                   ]
                 },
+                "paymentProvider": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "qrPayload": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "waitlistPosition": {
                   "anyOf": [
                     {
@@ -779,6 +806,14 @@
               ],
               "additionalProperties": false
             }
+          },
+          "qrisMode": {
+            "type": "string",
+            "enum": [
+              "disabled",
+              "simulation",
+              "live"
+            ]
           }
         },
         "required": [
@@ -970,6 +1005,9 @@
               "type": "object",
               "properties": {
                 "initials": {
+                  "type": "string"
+                },
+                "display_name": {
                   "type": "string"
                 },
                 "skill": {
@@ -1278,18 +1316,20 @@
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/club.ts": "sha256:6c35460c9cdb9e60fd406add39533e6bb5d0c83ab7736e6105d49e929cefa0f0",
+    "src/lib/api-schemas/club.ts": "sha256:232d3a1edf064829cca80c4e0583e24ae15fa39221ebb1365228555b627cb58d",
     "src/lib/booking-status.ts": "sha256:84667b0821b2772bf127694b914559d0658fb54adb18f8da06f9c9b61371f245",
     "src/lib/brand.ts": "sha256:ca4cc66f74f707748e63de3c4b950aa075fd42c301f74ea40e0c9dfa5541c3d9",
+    "src/lib/event-lifecycle.ts": "sha256:24d5def535b612bd024b37a854e025fe52a773d1504021cd34486a97409f7152",
+    "src/lib/gopay-qr.ts": "sha256:9c3f69fc214f63c363fb98b717cb234ffa17d044bbf826ad6f97347622b69bda",
     "src/lib/newton-admin.server.ts": "sha256:61f2af1a9f90e1eb27a02937c286345f50e9d936d2c35da1c548c541315cb3cb",
     "src/lib/newton-api.server.ts": "sha256:55962e127b81099a9584d96b14cb93d9c6a5b0cd9bcb5daf9850c074eb54e916",
     "src/lib/newton-db.ts": "sha256:12ce29966b120ead5805034ed7a72e56cd0222f349a81e37f59df177a4b7a462",
     "src/lib/supabase-auth-api.server.ts": "sha256:e98da00ae68befe5fd9acc2e7774f8d6d67efeaf0e5268e9b4835e7901cf010f",
     "src/routes/api/public/activity.ts": "sha256:c4722edafe6962bf464bfd0b6af5f8609b5b8bde3ac552e9487c20ba87c2510a",
-    "src/routes/api/public/bookings.$id.change.ts": "sha256:cc34abf9918f6ff6a74ce60cfb40c3a3f14e08d2605c95a4016215d8b508a065",
-    "src/routes/api/public/bookings.$id.proof.ts": "sha256:864c718834a25149a74e1f78fde33dac772dd5da530288ca6d1cd63b8a76ee06",
-    "src/routes/api/public/bookings.ts": "sha256:09de432ebbea54127c47ec42c009d0fc5e13fa50ae6557f387007a49c378abfc",
-    "src/routes/api/public/events.ts": "sha256:78da2e793d61ff4d61462efad29301f79bd32de6600d76d60a53b3e17260b239",
+    "src/routes/api/public/bookings.$id.change.ts": "sha256:e6ffed31d8f1f55fef70c6647f2a4e83954d3018929c4ac3c5735844ada91070",
+    "src/routes/api/public/bookings.$id.proof.ts": "sha256:965a718cdb99dd030c4728304f508676e755b9f1519c27ef72272b55eb473b5e",
+    "src/routes/api/public/bookings.ts": "sha256:8abb5bd3fd007bb474cfb20b32e9ee7022c009f099729a46771c73b913868335",
+    "src/routes/api/public/events.ts": "sha256:efc15889b48b697303a56ff358173c18b6b2b4b08700f41a7aaf2faa2cfdf7c4",
     "src/routes/api/public/inbox.ts": "sha256:a21774474e731332ab2004d3913a1beeab1a26fc82af0c6d3eff6f2065bb1768",
     "src/routes/api/public/links.ts": "sha256:2dd2f48a34b7efad24c65aef5eb3048e0d402e513a11888ca8429f6842468d43",
     "src/routes/api/public/orders.ts": "sha256:91bf2e8ba7ee615c69cbdfeb18f3628b0526ae53d3b21d239fdb0f06d99b1e06",

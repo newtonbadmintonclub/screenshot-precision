@@ -1,0 +1,7 @@
+# Mobile QRIS — staging QA
+- Android uses existing typed API, adding optional paymentMethod (older production apps still default to transfer), qrisMode, paymentProvider and qrPayload. A payable QR is provided only to the owning player for a live manual QRIS hold before expiry, and never to staging.
+- The selected payment option is persisted via existing book_event RPC and validated against server QRIS mode. A disabled QRIS is rejected, while transfer and waiting lists remain available.
+- New Mabar Saya view checks status on focus, pull-to-refresh and every 15 seconds while there are pending bookings. Upload uses the existing private signed URL + owner-checked proof RPC. Confirmed players appear in the restricted session roster; no QR attendance ticket.
+- Regenerate the typed API from source and rebuild the staging adapter with scripts/mobile-preview/build.mjs. The staged Edge Function is pinned to the separate staging project and never serves a payable QR.
+- Staging HTTP smoke test: synthetic user login, QRIS registration, proof upload, Admin verification via authorized RPC with synthetic reference, confirmed roster and notification. No actual money transferred. Test event archived and test identity disabled. Audit records remain staging-only.
+- This is a preview internal APK, not a Play Store release. After Android device testing and owner approval, merge the branch to main before building a production version. No production payment function or database was changed in this stage.

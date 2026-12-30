@@ -230,6 +230,7 @@ export type GoPayExceptionRow = {
   refund_reference: string | null; refund_note: string | null; refunded_at: string | null; refunded_by: string | null;
 };
 type NewtonTables = {
+  newton_bridge_signals: Table<{id:string;device_id:string;event_key:string;gross_idr:number;notice_at:string;received_at:string},never,never>;
   newton_gopay_exceptions: Table<GoPayExceptionRow, never, never>;
   // Live club database fields; retain generated booking foreign keys.
   bookings: {
@@ -377,6 +378,9 @@ type NewtonTables = {
 };
 
 type NewtonFunctions = {
+  admin_create_bridge_device: {Args: Record<string,never>;Returns: unknown};
+  admin_list_bridge_devices: {Args: Record<string,never>;Returns: unknown};
+  admin_revoke_bridge_device: {Args: {_device_id:string};Returns: boolean};
   newton_session_roster: { Args: { p_event: string }; Returns: { display_name: string; initials: string; skill: string | null; is_me: boolean }[] };
   get_newton_qris_mode: { Args: Record<string, never>; Returns: string };
   player_push: { Args: { _action: string; _token?: string }; Returns: boolean };
@@ -416,6 +420,10 @@ type NewtonFunctions = {
   admin_record_gopay_exception: { Args: { _booking_id: string; _transaction_id: string; _gross_idr: number; _merchant_time: string; _matching_note: string; _checked_success: boolean }; Returns: string };
   admin_update_gopay_exception: { Args: { _exception_id: string; _status: string; _note: string; _refund_reference?: string | null; _checked_refunded?: boolean }; Returns: string };
   admin_reject_gopay: { Args: { _booking_id: string; _reason: string; _checked_no_payment: boolean }; Returns: string };
+  admin_suggest_gopay_matches: {
+    Args: { _gross_idr: number; _notice_at: string; _transaction_id?: string | null };
+    Returns: unknown;
+  };
   admin_verify_gopay: {
     Args: { _booking_id: string; _transaction_id: string; _gross_idr: number; _merchant_time: string; _checked_success: boolean };
     Returns: string;

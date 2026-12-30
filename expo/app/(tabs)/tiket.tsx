@@ -1,17 +1,19 @@
 import { isGoPaySimulation } from "@/lib/newton-config.runtime";
+import { GoPayPayment } from "@/components/GoPayPayment";
+import { listMobileBookings, type MobileBooking, type QrisMode } from "@/lib/mobile-bookings";
 import { ProofUpload } from "@/components/TicketActions";
 import { archived, paymentExpired } from "@/lib/ticket-state";
 import { useTicketClock } from "@/lib/use-ticket-clock";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Pressable } from "react-native";
 import * as WebBrowser from "expo-web-browser";
-import { useLocalSearchParams, router } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, router } from "expo-router";
 import { FlatList, RefreshControl, View } from "react-native";
 
 import { LoadError, ScreenTitle, SkeletonRows } from "@/components/Screen";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { getAppLinks, listMyBookings, type ListMyBookingsOutput } from "@/lib/api.gen";
+import { getAppLinks } from "@/lib/api.gen";
 import { formatRp, longDate, statusLabel } from "@/lib/format";
 import { readable } from "@/lib/layout";
 import { useSession } from "@/lib/newton-auth";
@@ -19,7 +21,7 @@ import { useTabInsets } from "@/lib/tab-insets";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 
-type Booking = ListMyBookingsOutput["bookings"][number];
+type Booking = MobileBooking;
 
 const SETTLED = new Set(["confirmed"]);
 const CLOSED = new Set(["cancelled"]);
@@ -28,10 +30,14 @@ function TicketRow({
   booking,
   now,
   refresh,
+  mode,
+  fresh,
 }: {
   booking: Booking;
   now: number;
   refresh: () => Promise<void>;
+  mode: QrisMode | undefined;
+  fresh: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const expired = paymentExpired(booking, now);
@@ -87,27 +93,19 @@ function TicketRow({
             {expanded ? "Tutup detail −" : "Lihat detail +"}
           </Text>
         </Pressable>
+        {booking.status === "awaiting_payment" && booking.paymentMethod === "qris" && !archived(booking, now) && <GoPayPayment booking={booking} mode={mode} now={now} fresh={fresh} refresh={refresh} />}
         {!archived(booking, now) && booking.canUploadProof && !booking.proofUploadedAt ? (
           <View className="pb-item">
             <ProofUpload id={booking.id} refresh={refresh} />
           </View>
         ) : null}
-        {isGoPaySimulation && booking.status === "awaiting_payment" && booking.paymentMethod === "qris" && !archived(booking, now) ? (
-          <View className="gap-stack rounded-card bg-secondary p-item mb-item">
-            <Text className="font-heading">QRIS GoPay Merchant · Simulasi</Text>
-            <Text>Newton Badminton Club</Text>
-            <Text className="font-heading">{formatRp(booking.amount)}</Text>
-            <Text className="text-[13px]">Jangan kirim uang. Unggah bukti pembayaran fiktif untuk kode {booking.code}. Setelah Admin menyetujui, perbarui status.</Text>
-            <Button variant="tinted" onPress={() => void refresh()}>Perbarui status pembayaran</Button>
-          </View>
-        ) : null}
-        {isGoPaySimulation && booking.status === "pending_verification" && booking.paymentMethod === "qris" ? (
+        {booking.status === "pending_verification" && booking.paymentMethod === "qris" ? (
           <View className="gap-stack p-item">
             <Text>Bukti QRIS terkirim. Admin mencocokkan transaksi sebelum mengonfirmasi keikutsertaan.</Text>
             <Button variant="tinted" onPress={() => void refresh()}>Perbarui status pembayaran</Button>
           </View>
         ) : null}
-        {isGoPaySimulation && booking.paymentMethod === "qris" && (expired || booking.status === "cancelled") ? (
+        {booking.paymentMethod === "qris" && (expired || booking.status === "cancelled") ? (
           <View className="gap-stack p-item">
             <Text>Jika pembayaran sudah terlanjur dilakukan, jangan bayar lagi. Hubungi Admin dengan kode {booking.code} dan bukti pembayaran yang sudah menutupi data pribadi. Admin akan mencocokkan transaksi sebelum refund.</Text>
           </View>
@@ -156,13 +154,21 @@ function TicketList({ signedIn, sessionLoading }: { signedIn: boolean; sessionLo
   const history = filter === "history";
   const { data, error, loading, refreshing, refresh, retry } = useApi(
     async () => {
-      const [bookings, links] = await Promise.all([listMyBookings(), getAppLinks()]);
-      return { bookings: bookings.bookings, ticketsUrl: links.ticketsUrl };
+      const [bookings, links] = await Promise.all([listMobileBookings(), getAppLinks()]);
+      return { bookings: bookings.bookings, qrisMode: bookings.qrisMode, ticketsUrl: links.ticketsUrl };
     },
     "Mabar kamu",
     signedIn,
   );
   const bookings = data?.bookings ?? [];
+  const pending = bookings.some(b => !archived(b, now) && ["awaiting_payment", "pending_verification"].includes(b.status));
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+  useFocusEffect(useCallback(() => {
+    if (!signedIn || !pending) return;
+    const timer = setInterval(() => void refreshRef.current(), 15000);
+    return () => clearInterval(timer);
+  }, [signedIn, pending]));
   const visible = bookings.filter((b) => archived(b, now) === history);
   if (eventId && !history)
     visible.sort((a, b) => Number(b.eventId === eventId) - Number(a.eventId === eventId));
@@ -178,7 +184,7 @@ function TicketList({ signedIn, sessionLoading }: { signedIn: boolean; sessionLo
       refreshControl={
         signedIn ? <RefreshControl refreshing={refreshing} onRefresh={refresh} /> : undefined
       }
-      renderItem={({ item }) => <TicketRow booking={item} now={now} refresh={retry} />}
+      renderItem={({ item }) => <TicketRow booking={item} now={now} refresh={retry} mode={data?.qrisMode} fresh={!error && !loading && !refreshing} />}
       ListHeaderComponent={
         <View>
           <ScreenTitle>Mabar Saya</ScreenTitle>
@@ -243,14 +249,14 @@ function TicketList({ signedIn, sessionLoading }: { signedIn: boolean; sessionLo
         signedIn && data && visible.length > 0 && !history ? (
           <View className="gap-stack px-margin pt-item">
             <Text className="text-[14px] text-muted-foreground">
-              {isGoPaySimulation ? "Pembayaran QRIS sedang dalam simulasi. Pembatalan dan oper slot tersedia di website klub." : "Pembayaran QRIS, pembatalan, dan oper slot tersedia di website klub."}
+              {isGoPaySimulation ? "Pembayaran QRIS sedang dalam simulasi. Pembatalan dan oper slot tersedia di website klub." : "Pembatalan dan oper slot juga tersedia di website klub."}
             </Text>
-            <Button
+            {!isGoPaySimulation && <Button
               variant="tinted"
               onPress={() => void WebBrowser.openBrowserAsync(data.ticketsUrl)}
             >
               Kelola Mabar di website ↗
-            </Button>
+            </Button>}
           </View>
         ) : undefined
       }

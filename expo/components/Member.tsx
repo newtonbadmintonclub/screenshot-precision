@@ -37,7 +37,7 @@ export function SessionPlayers({ id }: { id: string }) {
             <Text className="rounded-full bg-secondary px-item py-stack font-heading">
               {p.initials}
             </Text>
-            <Text className="flex-1">{"display_name" in p && typeof p.display_name === "string" ? p.display_name + (p.is_me ? " (Kamu)" : "") : p.is_me ? "Kamu" : "Pemain " + (i + 1)}</Text>
+            <Text className="flex-1">{typeof p.display_name === "string" ? p.display_name + (p.is_me ? " (Kamu)" : "") : p.is_me ? "Kamu" : "Pemain " + (i + 1)}</Text>
             <Text className="text-[14px] text-muted-foreground">{p.skill || "—"}</Text>
           </View>
         ))

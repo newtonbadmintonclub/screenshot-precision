@@ -36,6 +36,8 @@ export const ClubBooking = z.object({
   code: z.string(),
   status: z.string(),
   paymentMethod: z.string().nullable(),
+  paymentProvider: z.string().nullable().optional(),
+  qrPayload: z.string().nullable().optional(),
   waitlistPosition: z.number().nullable(),
   amount: z.number(),
   playerName: z.string(),
