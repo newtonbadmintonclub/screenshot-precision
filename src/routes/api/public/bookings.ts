@@ -1,4 +1,5 @@
 
+import { eventIsActive as isActiveEvent, lifecycleColumnsMissing, type EventLifecycle } from "@/lib/event-lifecycle";
 import { isGoPaySimulation } from "@/lib/newton-db";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
@@ -61,25 +62,22 @@ export const Route = createFileRoute(
           request,
           userId,
         }) => {
-          const { data, error } =
-            await clubClientFor(request)
+          const sbMine = clubClientFor(request);
+          const findBookings = (eventColumns: string) =>
+            sbMine
               .from("bookings")
               .select(
-                "id,event_id,code,status,payment_method,payment_expires_at,payment_proof_uploaded_at,waitlist_position,amount,player_name,created_at,events(title,starts_at,time_slots,venue,status,deleted_at)"
+                `id,event_id,code,status,payment_method,payment_expires_at,payment_proof_uploaded_at,waitlist_position,amount,player_name,created_at,events(${eventColumns})` as "id,event_id,code,status,payment_method,payment_expires_at,payment_proof_uploaded_at,waitlist_position,amount,player_name,created_at,events(title,starts_at,time_slots,venue)"
               )
               .eq("user_id", userId)
-
-              // Preserve booking history.
-
-              .order("created_at", {
-                ascending: false,
-              })
-
-              .order("id", {
-                ascending: false,
-              })
-
+              .order("created_at", { ascending: false })
+              .order("id", { ascending: false })
               .limit(100);
+          let mine = await findBookings("title,starts_at,time_slots,venue,status,deleted_at");
+          if (lifecycleColumnsMissing(mine.error)) {
+            mine = await findBookings("title,starts_at,time_slots,venue");
+          }
+          const { data, error } = mine;
 
           if (error) {
             throw error;
@@ -95,9 +93,9 @@ export const Route = createFileRoute(
                   ? b.events[0]
                   : b.events;
 
-              const eventIsActive =
-                event?.status === "active" &&
-                event.deleted_at === null;
+              const eventIsActive = isActiveEvent(
+                event as EventLifecycle | null | undefined
+              );
 
               const actions = ticketActions(
                 b.status as BookingStatus,
@@ -228,23 +226,30 @@ export const Route = createFileRoute(
           // EVENT LIFECYCLE VALIDATION
           // ==============================================
 
-          const [event, quota] =
-            await Promise.all([
+          const findEvent = (columns: string) =>
+            sb
+              .from("events")
+              .select(columns as "id,quota_max,starts_at")
+              .eq("id", input.eventId)
+              .maybeSingle();
 
-              sb
-                .from("events")
-                .select(
-                  "id,quota_max,starts_at,status,deleted_at"
-                )
-                .eq(
-                  "id",
-                  input.eventId
-                )
-                .maybeSingle(),
-
-              sb.rpc("event_quota"),
-
-            ]);
+          let [eventRow, quota] = await Promise.all([
+            findEvent("id,quota_max,starts_at,status,deleted_at"),
+            sb.rpc("event_quota"),
+          ]);
+          if (lifecycleColumnsMissing(eventRow.error)) {
+            eventRow = await findEvent("id,quota_max,starts_at");
+          }
+          const event = {
+            error: eventRow.error,
+            data: eventRow.data
+              ? {
+                  ...eventRow.data,
+                  status: (eventRow.data as EventLifecycle).status ?? "active",
+                  deleted_at: (eventRow.data as EventLifecycle).deleted_at ?? null,
+                }
+              : null,
+          };
 
           if (event.error) {
             throw event.error;

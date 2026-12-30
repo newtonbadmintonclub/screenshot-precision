@@ -10,6 +10,7 @@ import {
 } from "@/lib/api-route";
 
 import { ClubEvent } from "@/lib/api-schemas/club";
+import { lifecycleColumnsMissing } from "@/lib/event-lifecycle";
 
 import {
   clubClient,
@@ -55,14 +56,15 @@ export const Route = createFileRoute(
 
           // Validate event lifecycle.
 
-          const { data: event, error: eventError } =
-            await sb
-              .from("events")
-              .select("id")
-              .eq("id", input.eventId)
-              .eq("status", "active")
-              .is("deleted_at", null)
-              .maybeSingle();
+          const findEvent = (lifecycle: boolean) => {
+            const q = sb.from("events").select("id").eq("id", input.eventId);
+            return (
+              lifecycle ? q.eq("status", "active").is("deleted_at", null) : q
+            ).maybeSingle();
+          };
+          let found = await findEvent(true);
+          if (lifecycleColumnsMissing(found.error)) found = await findEvent(false);
+          const { data: event, error: eventError } = found;
 
           if (eventError) {
             throw eventError;
@@ -116,37 +118,26 @@ export const Route = createFileRoute(
               3 * 60 * 60 * 1000
           ).toISOString();
 
-          const [events, quota] =
-            await Promise.all([
+          const findEvents = (lifecycle: boolean) => {
+            const q = sb
+              .from("events")
+              .select(
+                "id,title,event_type,starts_at,time_slots,venue,address,maps_url,price,quota_max"
+              );
+            return (
+              lifecycle ? q.eq("status", "active").is("deleted_at", null) : q
+            )
+              .gte("starts_at", since)
+              .order("starts_at", { ascending: true })
+              .order("id", { ascending: true })
+              .limit(60);
+          };
 
-              sb
-                .from("events")
-                .select(
-                  "id,title,event_type,starts_at,time_slots,venue,address,maps_url,price,quota_max"
-                )
-
-                // EVENT LIFECYCLE FILTER
-
-                .eq("status", "active")
-                .is("deleted_at", null)
-
-                // EVENT DATE FILTER
-
-                .gte("starts_at", since)
-
-                .order("starts_at", {
-                  ascending: true,
-                })
-
-                .order("id", {
-                  ascending: true,
-                })
-
-                .limit(60),
-
-              sb.rpc("event_quota"),
-
-            ]);
+          let [events, quota] = await Promise.all([
+            findEvents(true),
+            sb.rpc("event_quota"),
+          ]);
+          if (lifecycleColumnsMissing(events.error)) events = await findEvents(false);
 
           if (events.error) {
             throw events.error;
