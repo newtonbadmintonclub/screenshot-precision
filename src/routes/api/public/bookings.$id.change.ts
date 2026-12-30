@@ -22,14 +22,14 @@ export const Route = createFileRoute("/api/public/bookings/$id/change")({
           const sb = clubClientFor(request);
           const { data: booking, error: readError } = await sb
             .from("bookings")
-            .select("id,status,payment_method,payment_expires_at")
+            .select("id,status,payment_method,payment_provider,payment_expires_at")
             .eq("id", input.id)
             .eq("user_id", userId)
             .maybeSingle();
           if (readError) throw readError;
           if (!booking) throw apiError(404, "Pendaftaran tidak ditemukan");
 
-          const actions = ticketActions(booking.status as BookingStatus, booking.payment_method, booking.payment_expires_at);
+          const actions = ticketActions(booking.status as BookingStatus, booking.payment_method, booking.payment_expires_at, new Date(), booking.payment_provider === "gopay_manual");
           if (input.type === "cancel") {
             if (!actions.canCancel) throw apiError(409, "Pendaftaran ini tidak bisa dibatalkan.");
             if (!actions.cancelIsInstant && input.reason.length < 3) throw apiError(400, "Tulis alasan pembatalan.");

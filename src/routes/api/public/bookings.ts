@@ -1,6 +1,7 @@
 
 import { eventIsActive as isActiveEvent, lifecycleColumnsMissing, type EventLifecycle } from "@/lib/event-lifecycle";
-import { isGoPaySimulation } from "@/lib/newton-db";
+import { resolveQrisMode, payableQr } from "@/lib/gopay-qr";
+import { isGoPaySimulation, newtonDbConfig } from "@/lib/newton-db";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
@@ -56,6 +57,7 @@ export const Route = createFileRoute(
 
         output: z.object({
           bookings: z.array(ClubBooking),
+          qrisMode: z.enum(["disabled","simulation","live"]).optional(),
         }),
 
         handler: async ({
@@ -83,7 +85,10 @@ export const Route = createFileRoute(
             throw error;
           }
 
+          const modeResult = await sbMine.rpc("get_newton_qris_mode", {});
+          const qrisMode = resolveQrisMode(modeResult.error ? null : modeResult.data, newtonDbConfig().url);
           return {
+            qrisMode,
             bookings: (
               data ?? []
             ).map((b) => {
@@ -117,6 +122,8 @@ export const Route = createFileRoute(
 
                 paymentMethod:
                   b.payment_method,
+                paymentProvider: b.payment_provider,
+                qrPayload: payableQr(qrisMode, b, eventIsActive),
 
                 waitlistPosition:
                   b.waitlist_position,
@@ -201,6 +208,7 @@ export const Route = createFileRoute(
           level: z.enum(
             PLAYER_LEVELS
           ),
+          paymentMethod: z.enum(["qris","transfer"]).optional(),
 
         }),
 
@@ -344,13 +352,17 @@ export const Route = createFileRoute(
               q.event_id === input.eventId
           )?.filled ?? 0;
 
+          const paymentMode = await sb.rpc("get_newton_qris_mode", {});
+          const qrisMode = resolveQrisMode(paymentMode.error ? null : paymentMode.data, newtonDbConfig().url);
+          const requested = input.paymentMethod ?? (isGoPaySimulation() ? "qris" : "transfer");
           const paymentMethod =
             quotaState(
               filled,
               event.data.quota_max
             ).isFull
               ? ""
-              : isGoPaySimulation() ? "qris" : "transfer";
+              : requested;
+          if (paymentMethod === "qris" && qrisMode === "disabled") throw apiError(409, "QRIS belum tersedia. Pilih transfer manual.");
 
           // ==============================================
           // CREATE BOOKING VIA DATABASE RPC

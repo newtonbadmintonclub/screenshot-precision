@@ -1,3 +1,4 @@
+import { GOPAY_MERCHANT_QR } from "@/lib/gopay-qr";
 import { isGoPaySimulation, newtonDbConfig, NEWTON_SUPABASE_URL } from "@/lib/newton-db";
 import { supabase } from "@/lib/newton-client";
 import { useEffect, useState } from "react";
@@ -105,7 +106,7 @@ function ManualQris({ bookingId }: { bookingId: string }) {
       row.status !== "awaiting_payment" || !timer?.ms ? <p>Sesi pembayaran tidak aktif. Jika dana sudah dikirim, jangan bayar lagi dan hubungi Admin dengan kode booking.</p> :
       <><p className="font-semibold">{row.code} • {formatRp(row.amount)} • Sisa waktu {timer.label}</p>
       {mode.live && <div className="space-y-2 text-center">
-        <div className="mx-auto w-fit rounded-xl border bg-white p-4"><QRCode value="00020101021126610014COM.GO-JEK.WWW01189360091437264263530210G7264263530303UMI51440014ID.CO.QRIS.WWW0215ID10266775569320303UMI5204794153033605802ID5921Newton Badminton Club6006MALANG61056512462070703A016304B7EB" size={230} /></div>
+        <div className="mx-auto w-fit rounded-xl border bg-white p-4"><QRCode value={GOPAY_MERCHANT_QR} size={230} /></div>
         <p className="font-bold">Newton Badminton Club</p>
         <p>NMID: ID1026677556932</p>
         <p>Scan atau simpan tangkapan layar QRIS, lalu bayar tepat <strong>{formatRp(row.amount)}</strong> melalui aplikasi yang mendukung QRIS. Pastikan nama merchant dan nominal benar sebelum membayar.</p>

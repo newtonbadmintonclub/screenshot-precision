@@ -1,4 +1,5 @@
-import { isGoPaySimulation } from "@/lib/newton-config.runtime";
+import { createMobileBooking, listMobileBookings, type PaymentMethod } from "@/lib/mobile-bookings";
+import { isGoPaySimulation, mobileConfig } from "@/lib/newton-config.runtime";
 import { SessionPlayers } from "@/components/Member";
 import { activeByEvent } from "@/lib/ticket-state";
 import { router, useLocalSearchParams } from "expo-router";
@@ -12,8 +13,6 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import {
   ApiError,
-  listMyBookings,
-  createBooking,
   getAppLinks,
   getMyProfile,
   listEvents,
@@ -33,7 +32,7 @@ export default function DaftarScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, loading: sessionLoading } = useSession();
   const signedIn = Boolean(session);
-  const mine = useApi(listMyBookings, "Mabar", signedIn);
+  const mine = useApi(listMobileBookings, "Mabar", signedIn);
   const existing = activeByEvent(mine.data?.bookings ?? [], Date.now()).get(id);
   const events = useApi(listEvents, "Jadwal mabar");
   const links = useApi(getAppLinks, "Tautan klub");
@@ -44,6 +43,9 @@ export default function DaftarScreen() {
   const [whatsapp, setWhatsapp] = useState("");
   const [level, setLevel] = useState<Level>("Beginner");
   const [prefilled, setPrefilled] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("transfer");
+  const qrisEnabled = !mine.error && ((mobileConfig.ok && mobileConfig.environment === "production" && mine.data?.qrisMode === "live") || (isGoPaySimulation && mine.data?.qrisMode === "simulation"));
+  useEffect(() => { if (!qrisEnabled) setPaymentMethod("transfer"); }, [qrisEnabled]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ticket, setTicket] = useState<CreateBookingOutput | null>(null);
@@ -68,11 +70,12 @@ export default function DaftarScreen() {
     setBusy(true);
     setError(null);
     try {
-      const result = await createBooking({
+      const result = await createMobileBooking({
         eventId: event.id,
         playerName: name.trim(),
         whatsapp: whatsapp.trim(),
         level,
+        paymentMethod,
       });
       success();
       setTicket(result);
@@ -101,7 +104,7 @@ export default function DaftarScreen() {
             accessibilityRole="header"
             className="mt-inline font-display text-[28px] leading-[34px] text-white"
           >
-            {waiting ? "Kamu masuk waiting list" : "Kamu terdaftar"}
+            {waiting ? "Kamu masuk waiting list" : "Pendaftaran diterima"}
           </Text>
           <Text className="mt-stack text-[17px] leading-[22px] text-white">{event.title}</Text>
           <Text className="text-[15px] leading-[21px] text-[#B6C6DA]">
@@ -118,8 +121,8 @@ export default function DaftarScreen() {
         </View>
         {!waiting ? (
           <Text className="pt-stack text-[15px] leading-[21px] text-muted-foreground">
-            {isGoPaySimulation && ticket.status === "awaiting_payment"
-              ? "Simulasi QRIS " + formatRp(ticket.amount) + ". Jangan kirim uang. Buka Mabar Saya untuk melanjutkan verifikasi uji."
+            {ticket.status === "awaiting_payment"
+              ? (isGoPaySimulation ? "Simulasi QRIS. Jangan kirim uang. " : "Bayar QRIS " + formatRp(ticket.amount) + ". ") + "Buka Mabar Saya untuk melihat QRIS dan mengunggah bukti."
               : "Bayar " + formatRp(ticket.amount) + " lewat transfer. Nomor rekening dikirim Admin lewat WhatsApp."}
           </Text>
         ) : (
@@ -127,7 +130,7 @@ export default function DaftarScreen() {
             Kamu dikabari begitu ada slot kosong. Belum ada yang perlu dibayar.
           </Text>
         )}
-        {!waiting && links.data && !(isGoPaySimulation && ticket.status === "awaiting_payment") ? (
+        {!waiting && links.data && ticket.status !== "awaiting_payment" ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => void Linking.openURL(links.data!.adminWhatsappUrl)}
@@ -246,10 +249,11 @@ export default function DaftarScreen() {
                   value={level}
                   onChange={setLevel}
                 />
+                {!full && qrisEnabled && <View className="gap-stack"><Text className="font-heading">Metode pembayaran</Text><SegmentedControl options={[{label:"Transfer",value:"transfer"},{label:"QRIS",value:"qris"}]} value={paymentMethod} onChange={(value) => setPaymentMethod(value as PaymentMethod)} /></View>}
                 <Text className="text-[13px] leading-[18px] text-muted-foreground">
                   {full
                     ? "Sesi ini penuh. Kamu masuk waiting list dan dikabari kalau ada slot."
-                    : isGoPaySimulation ? "Simulasi QRIS GoPay Merchant. Jangan kirim uang." : "Pembayaran lewat transfer; Admin mengirim nomor rekening lewat WhatsApp."}
+                    : paymentMethod === "qris" ? (isGoPaySimulation ? "Simulasi QRIS GoPay Merchant. Jangan kirim uang." : "Bayar QRIS dengan nominal tepat. Unggah bukti, lalu tunggu verifikasi Admin.") : "Pembayaran lewat transfer; Admin mengirim nomor rekening lewat WhatsApp."}
                 </Text>
                 {error ? (
                   <Text className="text-[15px] leading-[21px] text-destructive">{error}</Text>
