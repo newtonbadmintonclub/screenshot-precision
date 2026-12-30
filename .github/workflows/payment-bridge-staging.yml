@@ -27,10 +27,28 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bridge-test" "$RUNNER_TEMP/gradle-wrapper"
           javac -d "$RUNNER_TEMP/bridge-test" payment-bridge/app/src/main/java/id/newtonbc/bridge/MerchantParser.java payment-bridge/tests/ParserTest.java
           java -cp "$RUNNER_TEMP/bridge-test" ParserTest
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
-          touch "$RUNNER_TEMP/gradle-wrapper/settings.gradle"
-          gradle -p "$RUNNER_TEMP/gradle-wrapper" wrapper --gradle-version 8.10.2 --distribution-type bin
-          "$RUNNER_TEMP/gradle-wrapper/gradlew" -p "$GITHUB_WORKSPACE/payment-bridge" --no-daemon --console=plain assembleDebug
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1 || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+            export ANDROID_SDK_ROOT="$ANDROID_HOME"
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl --fail --location --retry 2 https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+            unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$ANDROID_HOME/cmdline-tools"
+            mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-35" "build-tools;35.0.0"
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > payment-bridge/local.properties
+          curl --fail --location --retry 2 https://services.gradle.org/distributions/gradle-8.10.2-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          curl --fail --location --retry 2 https://services.gradle.org/distributions/gradle-8.10.2-bin.zip.sha256 -o "$RUNNER_TEMP/gradle.sha256"
+          printf '%s  %s\n' "$(tr -d '\r\n' < "$RUNNER_TEMP/gradle.sha256")" "$RUNNER_TEMP/gradle.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gradle-8.10.2/bin/gradle" -p "$GITHUB_WORKSPACE/payment-bridge" --no-daemon --console=plain assembleDebug
           mkdir -p "$RUNNER_TEMP/apk"
           cp payment-bridge/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/NewtonPaymentBridge-staging.apk"
           cd "$RUNNER_TEMP/apk"
