@@ -1,3 +1,5 @@
+import { isGoPaySimulation } from "@/lib/newton-db";
+import { supabase } from "@/lib/newton-client";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,7 +23,63 @@ function useCountdown(target?: string) {
   return { ms, label: `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` };
 }
 
-export function QrisPanel({ bookingId, onSwitchToTransfer, switching }: { bookingId: string; onSwitchToTransfer?: () => void; switching?: boolean }) {
+export function QrisPanel(props: Parameters<typeof GatewayPanel>[0]) {
+  return isGoPaySimulation() ? <Simulation bookingId={props.bookingId} /> : <GatewayPanel {...props} />;
+}
+
+function Simulation({ bookingId }: { bookingId: string }) {
+  const client = useQueryClient();
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const query = useQuery({
+    queryKey: ["simulation-qris", bookingId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("bookings")
+        .select("code,amount,status,payment_expires_at").eq("id", bookingId).single();
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: q => ["awaiting_payment","pending_verification"].includes(q.state.data?.status ?? "") ? 10000 : false,
+  });
+  const row = query.data;
+  const timer = useCountdown(row?.payment_expires_at ?? undefined);
+  useEffect(() => {
+    if (row?.status === "confirmed") {
+      for (const key of ["my-bookings", "notifications", "events"]) void client.invalidateQueries({ queryKey: [key] });
+    }
+  }, [client, row?.status]);
+  async function uploadProof() {
+    if (!file || busy) return;
+    if (!["image/jpeg","image/png"].includes(file.type) || file.size === 0 || file.size > 5 * 1024 * 1024) {
+      setMessage("Pilih bukti uji JPG/PNG maksimal 5 MB."); return;
+    }
+    setBusy(true); setMessage("");
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (error || !data.user) throw new Error("Silakan masuk kembali.");
+      const path = data.user.id + "/" + bookingId + "/" + crypto.randomUUID() + (file.type === "image/png" ? ".png" : ".jpg");
+      const uploaded = await supabase.storage.from("booking-payment-proofs").upload(path,file,{contentType:file.type,upsert:false});
+      if (uploaded.error) throw uploaded.error;
+      const result = await supabase.rpc("submit_booking_transfer_proof",{_booking_id:bookingId,_proof_path:path});
+      if (result.error) throw result.error;
+      await Promise.all([query.refetch(),client.invalidateQueries({queryKey:["my-bookings"]}),client.invalidateQueries({queryKey:["events"]})]);
+    } catch (e) { setMessage(e instanceof Error ? e.message : "Bukti belum terkirim."); }
+    finally { setBusy(false); }
+  }
+  return <div className="space-y-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
+    <strong>Simulasi QRIS GoPay Merchant • Jangan kirim uang</strong>
+    {query.isError ? <p>Gagal memuat booking. Buka kembali Tiket Saya.</p> : !row ? <p>Memuat…</p> :
+      row.status === "confirmed" ? <p>Tiket uji sudah aktif.</p> :
+      row.status === "pending_verification" ? <p>Bukti QRIS uji terkirim. Tunggu pemeriksaan Admin.</p> :
+      row.status !== "awaiting_payment" || !timer?.ms ? <p>Sesi pembayaran tidak aktif.</p> :
+      <><p>{row.code} • {formatRp(row.amount)} • Sisa waktu {timer.label}</p>
+      <p>Newton Badminton Club • Nominal uji sesuai tagihan.</p>
+      <p>Gunakan bukti fiktif JPG/PNG maksimal 5 MB. Jangan unggah data rekening pribadi.</p><input aria-label="Bukti QRIS uji" type="file" accept="image/jpeg,image/png" onChange={event => setFile(event.target.files?.[0] ?? null)} /><Button type="button" disabled={!file || busy} onClick={() => void uploadProof()}>{busy ? "Mengunggah…" : "Unggah bukti QRIS uji"}</Button>{message && <p role="alert">{message}</p>}</>}
+  </div>;
+}
+
+function GatewayPanel({ bookingId, onSwitchToTransfer, switching }: { bookingId: string; onSwitchToTransfer?: () => void; switching?: boolean }) {
   const start = useServerFn(startQrisPayment);
   const queryClient = useQueryClient();
   const q = useQuery({

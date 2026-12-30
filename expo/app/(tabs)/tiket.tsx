@@ -1,3 +1,4 @@
+import { isGoPaySimulation } from "@/lib/newton-config.runtime";
 import { ProofUpload, TicketQR } from "@/components/TicketActions";
 import { archived, paymentExpired } from "@/lib/ticket-state";
 import { useTicketClock } from "@/lib/use-ticket-clock";
@@ -89,6 +90,21 @@ function TicketRow({
         {!archived(booking, now) && booking.canUploadProof && !booking.proofUploadedAt ? (
           <View className="pb-item">
             <ProofUpload id={booking.id} refresh={refresh} />
+          </View>
+        ) : null}
+        {isGoPaySimulation && booking.status === "awaiting_payment" && booking.paymentMethod === "qris" && !archived(booking, now) ? (
+          <View className="gap-stack rounded-card bg-secondary p-item mb-item">
+            <Text className="font-heading">QRIS GoPay Merchant · Simulasi</Text>
+            <Text>Newton Badminton Club</Text>
+            <Text className="font-heading">{formatRp(booking.amount)}</Text>
+            <Text className="text-[13px]">Jangan kirim uang. Unggah bukti pembayaran fiktif untuk kode {booking.code}. Setelah Admin menyetujui, muat ulang tiket.</Text>
+            <Button variant="tinted" onPress={() => void refresh()}>Perbarui status pembayaran</Button>
+          </View>
+        ) : null}
+        {isGoPaySimulation && booking.status === "pending_verification" && booking.paymentMethod === "qris" ? (
+          <View className="gap-stack p-item">
+            <Text>Bukti QRIS terkirim. Admin mencocokkan transaksi sebelum mengaktifkan tiket.</Text>
+            <Button variant="tinted" onPress={() => void refresh()}>Perbarui status pembayaran</Button>
           </View>
         ) : null}
         {expanded && (
@@ -222,7 +238,7 @@ function TicketList({ signedIn, sessionLoading }: { signedIn: boolean; sessionLo
         signedIn && data && visible.length > 0 && !history ? (
           <View className="gap-stack px-margin pt-item">
             <Text className="text-[14px] text-muted-foreground">
-              Pembayaran QRIS, pembatalan, dan oper slot tersedia di website klub.
+              {isGoPaySimulation ? "Pembayaran QRIS sedang dalam simulasi. Pembatalan dan oper slot tersedia di website klub." : "Pembayaran QRIS, pembatalan, dan oper slot tersedia di website klub."}
             </Text>
             <Button
               variant="tinted"

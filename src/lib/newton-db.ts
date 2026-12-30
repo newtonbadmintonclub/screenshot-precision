@@ -49,3 +49,7 @@ export function keyFetch(key: string): typeof fetch {
     return fetch(input, { ...init, headers });
   };
 }
+
+export function isGoPaySimulation() {
+  return newtonDbConfig().url === "https://omezqvllcreewpcguftp.supabase.co";
+}

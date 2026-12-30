@@ -361,9 +361,9 @@ type NewtonTables = {
   // Feature-image columns that the live `events` table has but the stale
   // generated type does not.
   events: Table<
-    { image_url: string | null; image_path: string | null },
-    { image_url?: string | null; image_path?: string | null },
-    { image_url?: string | null; image_path?: string | null }
+    { image_url: string | null; image_path: string | null; status: string; deleted_at: string | null },
+    { image_url?: string | null; image_path?: string | null; status?: string; deleted_at?: string | null },
+    { image_url?: string | null; image_path?: string | null; status?: string; deleted_at?: string | null }
   >;
 };
 
@@ -401,6 +401,11 @@ type NewtonFunctions = {
   accept_waitlist_offer: {
     Args: { _booking_id: string; _payment_method: string };
     Returns: unknown;
+  };
+  admin_reject_gopay: { Args: { _booking_id: string; _reason: string; _checked_no_payment: boolean }; Returns: string };
+  admin_verify_gopay: {
+    Args: { _booking_id: string; _transaction_id: string; _gross_idr: number; _merchant_time: string; _checked_success: boolean };
+    Returns: string;
   };
   admin_review_booking: {
     Args: {

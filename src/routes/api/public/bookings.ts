@@ -1,4 +1,5 @@
 
+import { isGoPaySimulation } from "@/lib/newton-db";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
@@ -101,7 +102,7 @@ export const Route = createFileRoute(
               const actions = ticketActions(
                 b.status as BookingStatus,
                 b.payment_method,
-                b.payment_expires_at
+                b.payment_expires_at, new Date(), isGoPaySimulation()
               );
 
               return {
@@ -344,7 +345,7 @@ export const Route = createFileRoute(
               event.data.quota_max
             ).isFull
               ? ""
-              : "transfer";
+              : isGoPaySimulation() ? "qris" : "transfer";
 
           // ==============================================
           // CREATE BOOKING VIA DATABASE RPC

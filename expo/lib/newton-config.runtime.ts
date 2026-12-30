@@ -22,3 +22,5 @@ export const mobileConfig: MobileConfig =
         supabaseUrl: process.env.EXPO_PUBLIC_NEWTON_SUPABASE_URL,
         publishableKey: process.env.EXPO_PUBLIC_NEWTON_SUPABASE_PUBLISHABLE_KEY,
       });
+
+export const isGoPaySimulation = mobileConfig.ok && mobileConfig.environment === "staging" && mobileConfig.supabaseUrl === "https://omezqvllcreewpcguftp.supabase.co";

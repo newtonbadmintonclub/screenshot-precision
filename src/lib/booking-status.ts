@@ -46,15 +46,17 @@ export function ticketActions(
   paymentMethod: string | null,
   paymentExpiresAt: string | null,
   now = new Date(),
+  manualQris = false,
 ) {
   const expiredHold =
     status === "awaiting_payment" && paymentExpiresAt !== null && new Date(paymentExpiresAt) <= now;
   const can = canRequestChange(status);
+  const claim = manualQris && paymentMethod === "qris" && status === "pending_verification";
   return {
-    canCancel: can.cancel && !expiredHold,
+    canCancel: can.cancel && !expiredHold && !claim,
     // Unpaid holds and waiting-list entries are released at once; paid tickets go to Admin for a refund decision.
     cancelIsInstant: status === "awaiting_payment" || status === "waiting_list",
-    canSwap: can.swap,
-    canUploadProof: status === "pending_verification" && paymentMethod === "transfer",
+    canSwap: can.swap && !claim,
+    canUploadProof: (status === "pending_verification" && paymentMethod === "transfer") || (manualQris && paymentMethod === "qris" && status === "awaiting_payment" && paymentExpiresAt !== null && !expiredHold),
   };
 }

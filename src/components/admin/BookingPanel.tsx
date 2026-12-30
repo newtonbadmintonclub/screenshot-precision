@@ -1,3 +1,4 @@
+import { isGoPaySimulation } from "@/lib/newton-db";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -366,6 +367,9 @@ export function BookingPanel() {
               <Detail label="Posisi waiting list" value={selected.waitlist_position?.toString() ?? "—"} />
               <Detail label="Update terakhir" value={dateTime(selected.updated_at)} />
             </div>
+            {isGoPaySimulation() && selected.status === "pending_verification" && selected.payment_method === "qris" && (
+              <GoPayReview key={selected.id} booking={selected} proofUrl={proofPreview.data} onDone={() => setSelected(null)} />
+            )}
             {selected.status === "pending_verification" && selected.payment_method === "transfer" && (
               <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
                 <p className="text-sm font-bold text-amber-900">Verifikasi transfer manual</p>
@@ -434,4 +438,45 @@ function SummaryCard({ label, value, icon, tint }: { label: string; value: numbe
 }
 function Detail({ label, value }: { label: string; value: string }) {
   return <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-1 break-words text-sm font-semibold text-slate-800">{value}</p></div>;
+}
+
+function GoPayReview({ booking, proofUrl, onDone }: { booking: BookingRow; proofUrl: string | undefined; onDone: () => void }) {
+  const client = useQueryClient();
+  const verify = useMutation({
+    mutationFn: async (form: FormData) => {
+      const { error } = await supabase.rpc("admin_verify_gopay", {
+        _booking_id: booking.id,
+        _transaction_id: String(form.get("reference")).trim(),
+        _gross_idr: Number(form.get("amount")),
+        _merchant_time: new Date(String(form.get("time")) + "+07:00").toISOString(),
+        _checked_success: form.has("success"),
+      });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: async () => {
+      await Promise.all(["admin-bookings", "admin-booking-summary", "admin-overview"]
+        .map(key => client.invalidateQueries({ queryKey: [key] })));
+      onDone();
+    },
+  });
+  const reject = useMutation({ mutationFn: async (reason: string) => { const { error } = await supabase.rpc("admin_reject_gopay",{_booking_id:booking.id,_reason:reason,_checked_no_payment:true}); if (error) throw new Error(error.message); }, onSuccess: async () => { await Promise.all(["admin-bookings","admin-booking-summary","admin-overview"].map(key => client.invalidateQueries({queryKey:[key]}))); onDone(); } });
+  const field = "mt-1 block w-full rounded-lg border bg-white p-2";
+  return <form className="space-y-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-slate-900"
+    onSubmit={event => {
+      event.preventDefault();
+      if (!verify.isPending && window.confirm("Aktifkan tiket uji " + booking.code + " untuk " + booking.player_name + "?"))
+        verify.mutate(new FormData(event.currentTarget));
+    }}>
+    <strong>GoPay Merchant • Simulasi tanpa dana</strong>
+    <p>Gunakan bukti fiktif. Cocokkan merchant, NMID, bank asal, nominal dan menit pembayaran di aplikasi GoPay Merchant. RRN bank berbeda dari nomor transaksi GoPay. Tunda jika ada lebih dari satu kandidat.</p>
+    {proofUrl ? <a className="underline text-teal-800" href={proofUrl} target="_blank" rel="noreferrer">Buka bukti QRIS Pemain (privat)</a> : <p>Bukti belum tersedia atau gagal dibuka.</p>}
+    <label className="block">Nomor transaksi GoPay uji<input required name="reference" minLength={6} maxLength={128} autoComplete="off" className={field} /></label>
+    <label className="block">Nominal bruto (Rp)<input required name="amount" type="number" min="1" step="1" className={field} /></label>
+    <label className="block">Waktu transaksi GoPay (WIB, menit)<input required name="time" type="datetime-local" step="60" className={field} /></label>
+    <label className="block"><input required type="checkbox" name="success" /> Status selesai, NMID, bank, nominal dan waktu cocok; tidak ada kandidat transaksi lain yang ambigu.</label>
+    {verify.isError && <p role="alert" className="text-red-700">{verify.error.message}</p>}
+    <Button type="submit" disabled={!proofUrl || verify.isPending || reject.isPending}>{verify.isPending ? "Memeriksa…" : "Verifikasi & aktifkan tiket uji"}</Button>
+    <Button type="button" variant="outline" disabled={verify.isPending || reject.isPending} onClick={() => { const reason = window.prompt("Alasan penolakan (hanya jika tidak ada dana yang cocok)"); if (reason && window.confirm("Sudah cek GoPay Merchant dan tidak ada dana yang diterima untuk klaim ini?")) reject.mutate(reason); }}>Tolak klaim tanpa dana</Button>
+    {reject.isError && <p role="alert">{reject.error.message}</p>}
+  </form>;
 }
