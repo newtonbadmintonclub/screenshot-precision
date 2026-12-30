@@ -121,7 +121,7 @@ function Index() {
           <ol className="mt-8 grid gap-4 md:grid-cols-3">
             {[
               { icon: CalendarCheck2, t: "Pilih jadwal", d: "Lihat kuota real-time tiap sesi. Kalau penuh, masuk waiting list otomatis." },
-              { icon: QrCode, t: "Bayar QRIS / Transfer", d: "QRIS terkonfirmasi instan. Transfer manual cukup kirim bukti ke WA Admin." },
+              { icon: QrCode, t: "Bayar QRIS / Transfer", d: "Bayar QRIS atau transfer, unggah bukti, lalu tunggu verifikasi Admin." },
               { icon: BellRing, t: "Berhasil Join Mabar", d: "Status keikutsertaan dan notifikasi ada di Mabar Saya. Bisa ajukan cancel atau oper slot." },
             ].map((s, i) => (
               <li key={s.t} className="relative rounded-2xl border border-border bg-background p-6">

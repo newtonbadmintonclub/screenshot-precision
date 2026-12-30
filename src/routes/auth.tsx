@@ -163,7 +163,7 @@ function AuthPage() {
         <div className="hidden space-y-5 lg:block">
           <img src={logoUrl} alt="" className="h-28 w-28 object-contain" />
           <h1 className="display-title text-5xl">Portal Player</h1>
-          <p className="max-w-sm text-on-dark-muted">Daftar mabar sekali klik, bayar QRIS instan, simpan konfirmasi keikutsertaan, dan dapat kabar waiting list langsung di akunmu.</p>
+          <p className="max-w-sm text-on-dark-muted">Daftar mabar sekali klik, bayar QRIS, pantau konfirmasi keikutsertaan, dan dapat kabar waiting list langsung di akunmu.</p>
           <p className="font-display text-lg font-bold text-orange">“{BRAND.tagline}”</p>
         </div>
 
