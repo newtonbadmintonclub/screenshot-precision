@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { isGoPaySimulation } from "@/lib/newton-db";
 import { QrisPanel } from "@/components/mabar/QrisPanel";
 import { supabase } from "@/lib/newton-client";
 import { useProfile } from "@/hooks/use-auth";
@@ -173,7 +174,8 @@ const TONE: Record<string, string> = {
 
 function TicketCard({ booking: b, past = false }: { booking: MyBooking; past?: boolean }) {
   const meta = STATUS_META[b.status];
-  const can = canRequestChange(b.status);
+  const claimPending = isGoPaySimulation() && b.payment_method === "qris" && b.status === "pending_verification";
+  const can = claimPending ? { cancel: false, swap: false } : canRequestChange(b.status);
   const [dialog, setDialog] = useState<null | "cancel" | "swap" | "pay">(null);
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofBusy, setProofBusy] = useState(false);
@@ -238,6 +240,7 @@ function TicketCard({ booking: b, past = false }: { booking: MyBooking; past?: b
               {b.status === "awaiting_payment" && !expiredHold && (
                 <Button variant="cta" size="sm" onClick={() => setDialog("pay")}><QrCode /> Lanjutkan Bayar QRIS</Button>
               )}
+              {claimPending && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Bukti QRIS terkirim. Admin akan memeriksa transaksi sebelum tiket aktif. Hubungi Admin bila perlu bantuan.</p>}
               {b.status === "pending_verification" && b.payment_method === "transfer" && (
                 <div className="w-full max-w-md rounded-xl border border-amber-200 bg-amber-50 p-3">
                   <div className="flex items-center gap-2 text-sm font-bold text-amber-900"><FileImage className="h-4 w-4" /> Bukti pembayaran transfer</div>

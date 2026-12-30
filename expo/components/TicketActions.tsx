@@ -75,10 +75,10 @@ export function ProofUpload({ id, refresh }: { id: string; refresh: () => Promis
       {!done ? (
         <>
           <Text className="text-[13px] text-muted-foreground">
-            Pilih bukti transfer JPG atau PNG (maks. 5 MB). Berkas langsung dikirim setelah dipilih.
+            Pilih bukti pembayaran JPG atau PNG (maks. 5 MB). Tutupi PAN/rekening pribadi. Sisakan merchant, nominal, waktu, bank, dan referensi transaksi.
           </Text>
           <Button disabled={busy} onPress={upload}>
-            {busy ? "Mengunggah…" : "Unggah bukti transfer"}
+            {busy ? "Mengunggah…" : "Unggah bukti pembayaran"}
           </Button>
         </>
       ) : null}

@@ -102,7 +102,7 @@ export const Route = createFileRoute(
               const actions = ticketActions(
                 b.status as BookingStatus,
                 b.payment_method,
-                b.payment_expires_at
+                b.payment_expires_at, new Date(), isGoPaySimulation()
               );
 
               return {

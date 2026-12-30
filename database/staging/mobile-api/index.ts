@@ -546,10 +546,10 @@ function ticketActions(status, paymentMethod, paymentExpiresAt, now = /* @__PURE
 	const expiredHold = status === "awaiting_payment" && paymentExpiresAt !== null && new Date(paymentExpiresAt) <= now;
 	const can = canRequestChange(status);
 	return {
-		canCancel: can.cancel && !expiredHold,
+		canCancel: can.cancel && !expiredHold && !(status === "pending_verification" && paymentMethod === "qris"),
 		cancelIsInstant: status === "awaiting_payment" || status === "waiting_list",
-		canSwap: can.swap,
-		canUploadProof: status === "pending_verification" && paymentMethod === "transfer"
+		canSwap: can.swap && !(status === "pending_verification" && paymentMethod === "qris"),
+		canUploadProof: (status === "pending_verification" && paymentMethod === "transfer") || (status === "awaiting_payment" && paymentMethod === "qris" && paymentExpiresAt !== null && !expiredHold)
 	};
 }
 //#endregion
@@ -604,7 +604,7 @@ async function proofTicket(request, id, userId) {
 	const { data, error } = await sb.from("bookings").select("id,status,payment_method,payment_expires_at").eq("id", id).eq("user_id", userId).maybeSingle();
 	if (error) throw error;
 	if (!data) throw apiError(404, "Tiket tidak ditemukan");
-	if (!ticketActions(data.status, data.payment_method, data.payment_expires_at).canUploadProof) throw apiError(409, "Tiket ini tidak sedang menunggu bukti transfer.");
+	if (!ticketActions(data.status, data.payment_method, data.payment_expires_at).canUploadProof) throw apiError(409, "Tiket ini tidak sedang menunggu bukti pembayaran.");
 	return sb;
 }
 var Route$10 = createFileRoute("/api/public/bookings/$id/proof")({ server: { handlers: apiHandlers(apiPost({
@@ -624,7 +624,7 @@ var Route$10 = createFileRoute("/api/public/bookings/$id/proof")({ server: { han
 		const { data, error } = await sb.storage.from("booking-payment-proofs").createSignedUploadUrl(path);
 		if (error || !data) {
 			console.error("[createProofUpload]", error?.message);
-			throw apiError(409, "Bukti transfer belum bisa diunggah. Coba lagi sebentar.");
+			throw apiError(409, "Bukti pembayaran belum bisa diunggah. Coba lagi sebentar.");
 		}
 		return {
 			path,
@@ -644,7 +644,7 @@ var Route$10 = createFileRoute("/api/public/bookings/$id/proof")({ server: { han
 			_booking_id: input.id,
 			_proof_path: input.path
 		});
-		if (error) throw apiError(409, error.message || "Bukti transfer gagal disimpan");
+		if (error) throw apiError(409, error.message || "Bukti pembayaran gagal disimpan");
 		return { uploaded: true };
 	}
 })) } });

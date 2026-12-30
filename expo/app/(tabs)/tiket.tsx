@@ -97,7 +97,13 @@ function TicketRow({
             <Text className="font-heading">QRIS GoPay Merchant · Simulasi</Text>
             <Text>Newton Badminton Club</Text>
             <Text className="font-heading">{formatRp(booking.amount)}</Text>
-            <Text className="text-[13px]">Jangan kirim uang. Sampaikan kode booking {booking.code} ke Admin untuk verifikasi uji. Setelah Admin menyetujui, muat ulang tiket.</Text>
+            <Text className="text-[13px]">Jangan kirim uang. Unggah bukti pembayaran fiktif untuk kode {booking.code}. Setelah Admin menyetujui, muat ulang tiket.</Text>
+            <Button variant="tinted" onPress={() => void refresh()}>Perbarui status pembayaran</Button>
+          </View>
+        ) : null}
+        {isGoPaySimulation && booking.status === "pending_verification" && booking.paymentMethod === "qris" ? (
+          <View className="gap-stack p-item">
+            <Text>Bukti QRIS terkirim. Admin mencocokkan transaksi sebelum mengaktifkan tiket.</Text>
             <Button variant="tinted" onPress={() => void refresh()}>Perbarui status pembayaran</Button>
           </View>
         ) : null}

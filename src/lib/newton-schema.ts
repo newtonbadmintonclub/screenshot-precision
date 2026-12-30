@@ -402,6 +402,7 @@ type NewtonFunctions = {
     Args: { _booking_id: string; _payment_method: string };
     Returns: unknown;
   };
+  admin_reject_gopay: { Args: { _booking_id: string; _reason: string; _checked_no_payment: boolean }; Returns: string };
   admin_verify_gopay: {
     Args: { _booking_id: string; _transaction_id: string; _gross_idr: number; _merchant_time: string; _checked_success: boolean };
     Returns: string;

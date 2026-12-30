@@ -1,3 +1,4 @@
+import { isGoPaySimulation } from "@/lib/newton-db";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
@@ -17,8 +18,8 @@ async function proofTicket(request: Request, id: string, userId: string) {
     .maybeSingle();
   if (error) throw error;
   if (!data) throw apiError(404, "Tiket tidak ditemukan");
-  if (!ticketActions(data.status as BookingStatus, data.payment_method, data.payment_expires_at).canUploadProof) {
-    throw apiError(409, "Tiket ini tidak sedang menunggu bukti transfer.");
+  if (!ticketActions(data.status as BookingStatus, data.payment_method, data.payment_expires_at, new Date(), isGoPaySimulation()).canUploadProof) {
+    throw apiError(409, "Tiket ini tidak sedang menunggu bukti pembayaran.");
   }
   return sb;
 }
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/api/public/bookings/$id/proof")({
           const { data, error } = await sb.storage.from("booking-payment-proofs").createSignedUploadUrl(path);
           if (error || !data) {
             console.error("[createProofUpload]", error?.message);
-            throw apiError(409, "Bukti transfer belum bisa diunggah. Coba lagi sebentar.");
+            throw apiError(409, "Bukti pembayaran belum bisa diunggah. Coba lagi sebentar.");
           }
           return { path, uploadUrl: data.signedUrl };
         },
@@ -52,7 +53,7 @@ export const Route = createFileRoute("/api/public/bookings/$id/proof")({
           if (!userId) throw apiError(401, "Masuk dulu");
           const sb = await proofTicket(request, input.id, userId);
           const { error } = await sb.rpc("submit_booking_transfer_proof", { _booking_id: input.id, _proof_path: input.path });
-          if (error) throw apiError(409, error.message || "Bukti transfer gagal disimpan");
+          if (error) throw apiError(409, error.message || "Bukti pembayaran gagal disimpan");
           return { uploaded: true };
         },
       }),
