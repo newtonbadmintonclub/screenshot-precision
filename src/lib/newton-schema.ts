@@ -213,6 +213,7 @@ type EventMatchPlayerRow = {
 };
 
 type BookingPaymentFields = {
+  payment_provider: "gopay_manual" | "xendit" | null;
   payment_proof_path: string | null;
   payment_proof_uploaded_at: string | null;
   waitlist_offered_at: string | null;
@@ -376,6 +377,7 @@ type NewtonTables = {
 };
 
 type NewtonFunctions = {
+  get_newton_qris_mode: { Args: Record<string, never>; Returns: string };
   player_push: { Args: { _action: string; _token?: string }; Returns: boolean };
   my_player_activity: { Args: Record<string, never>; Returns: Record<string, unknown> };
   mobile_session_players: { Args: { p_event: string }; Returns: { initials: string; skill: string; is_me: boolean }[] };
@@ -457,3 +459,4 @@ export type NewtonDatabase = Omit<Database, "public"> & {
     Functions: Database["public"]["Functions"] & NewtonFunctions;
   };
 };
+

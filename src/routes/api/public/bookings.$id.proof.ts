@@ -1,4 +1,3 @@
-import { isGoPaySimulation } from "@/lib/newton-db";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
@@ -12,13 +11,13 @@ async function proofTicket(request: Request, id: string, userId: string) {
   const sb = clubClientFor(request);
   const { data, error } = await sb
     .from("bookings")
-    .select("id,status,payment_method,payment_expires_at")
+    .select("id,status,payment_method,payment_provider,payment_expires_at")
     .eq("id", id)
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;
   if (!data) throw apiError(404, "Tiket tidak ditemukan");
-  if (!ticketActions(data.status as BookingStatus, data.payment_method, data.payment_expires_at, new Date(), isGoPaySimulation()).canUploadProof) {
+  if (!ticketActions(data.status as BookingStatus, data.payment_method, data.payment_expires_at, new Date(), data.payment_provider === "gopay_manual").canUploadProof) {
     throw apiError(409, "Tiket ini tidak sedang menunggu bukti pembayaran.");
   }
   return sb;
@@ -60,3 +59,4 @@ export const Route = createFileRoute("/api/public/bookings/$id/proof")({
     ),
   },
 });
+

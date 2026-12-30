@@ -67,7 +67,7 @@ export const Route = createFileRoute(
             sbMine
               .from("bookings")
               .select(
-                `id,event_id,code,status,payment_method,payment_expires_at,payment_proof_uploaded_at,waitlist_position,amount,player_name,created_at,events(${eventColumns})` as "id,event_id,code,status,payment_method,payment_expires_at,payment_proof_uploaded_at,waitlist_position,amount,player_name,created_at,events(title,starts_at,time_slots,venue)"
+                `id,event_id,code,status,payment_method,payment_provider,payment_expires_at,payment_proof_uploaded_at,waitlist_position,amount,player_name,created_at,events(${eventColumns})` as "id,event_id,code,status,payment_method,payment_provider,payment_expires_at,payment_proof_uploaded_at,waitlist_position,amount,player_name,created_at,events(title,starts_at,time_slots,venue)"
               )
               .eq("user_id", userId)
               .order("created_at", { ascending: false })
@@ -100,7 +100,7 @@ export const Route = createFileRoute(
               const actions = ticketActions(
                 b.status as BookingStatus,
                 b.payment_method,
-                b.payment_expires_at, new Date(), isGoPaySimulation()
+                b.payment_expires_at, new Date(), b.payment_provider === "gopay_manual"
               );
 
               return {
@@ -444,3 +444,4 @@ export const Route = createFileRoute(
     ),
   },
 });
+

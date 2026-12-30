@@ -3,7 +3,7 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import type { NewtonDatabase } from "@/lib/newton-schema";
 import { keyFetch, newtonDbConfig } from "./newton-db";
 
 export const requireNewtonAuth = createMiddleware({ type: "function" }).server(async ({ next }) => {
@@ -12,7 +12,7 @@ export const requireNewtonAuth = createMiddleware({ type: "function" }).server(a
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
   if (!token || token.split(".").length !== 3) throw new Error("Unauthorized: Invalid token");
 
-  const supabase = createClient<Database>(url, publishableKey, {
+  const supabase = createClient<NewtonDatabase>(url, publishableKey, {
     global: { fetch: keyFetch(publishableKey), headers: { Authorization: `Bearer ${token}` } },
     auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
   });

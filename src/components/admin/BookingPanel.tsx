@@ -33,6 +33,7 @@ type BookingRow = {
   level: string;
   channel: string;
   payment_method: string | null;
+  payment_provider: string | null;
   status: Exclude<BookingStatus, "all">;
   waitlist_position: number | null;
   amount: number;
@@ -111,7 +112,7 @@ export function BookingPanel() {
     queryFn: async () => {
       let query = supabase
         .from("bookings")
-        .select("id,code,event_id,user_id,player_name,whatsapp,level,channel,payment_method,status,waitlist_position,amount,created_at,updated_at,payment_expires_at,paid_at,payment_proof_path,payment_proof_uploaded_at,waitlist_offered_at,waitlist_offer_expires_at,events(title,starts_at,venue,time_slots),booking_requests(id,request_type,reason,replacement_name,replacement_whatsapp,status,created_at)", { count: "exact" });
+        .select("id,code,event_id,user_id,player_name,whatsapp,level,channel,payment_method,payment_provider,status,waitlist_position,amount,created_at,updated_at,payment_expires_at,paid_at,payment_proof_path,payment_proof_uploaded_at,waitlist_offered_at,waitlist_offer_expires_at,events(title,starts_at,venue,time_slots),booking_requests(id,request_type,reason,replacement_name,replacement_whatsapp,status,created_at)", { count: "exact" });
       if (status !== "all") query = query.eq("status", status);
       if (eventId !== "all") query = query.eq("event_id", eventId);
       if (search.trim()) {
@@ -368,10 +369,10 @@ export function BookingPanel() {
               <Detail label="Posisi waiting list" value={selected.waitlist_position?.toString() ?? "—"} />
               <Detail label="Update terakhir" value={dateTime(selected.updated_at)} />
             </div>
-            {isGoPaySimulation() && selected.payment_method === "qris" && (
+            {selected.payment_provider === "gopay_manual" && (
               <GoPayReconciliation key={"reconcile-" + selected.id} booking={selected} />
             )}
-            {isGoPaySimulation() && selected.status === "pending_verification" && selected.payment_method === "qris" && (
+            {selected.status === "pending_verification" && selected.payment_provider === "gopay_manual" && (
               <GoPayReview key={selected.id} booking={selected} proofUrl={proofPreview.data} onDone={() => setSelected(null)} />
             )}
             {selected.status === "pending_verification" && selected.payment_method === "transfer" && (
@@ -468,18 +469,18 @@ function GoPayReview({ booking, proofUrl, onDone }: { booking: BookingRow; proof
   return <form className="space-y-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-slate-900"
     onSubmit={event => {
       event.preventDefault();
-      if (!verify.isPending && window.confirm("Aktifkan tiket uji " + booking.code + " untuk " + booking.player_name + "?"))
+      if (!verify.isPending && window.confirm("Aktifkan tiket " + booking.code + " untuk " + booking.player_name + "?"))
         verify.mutate(new FormData(event.currentTarget));
     }}>
-    <strong>GoPay Merchant • Simulasi tanpa dana</strong>
-    <p>Gunakan bukti fiktif. Cocokkan merchant, NMID, bank asal, nominal dan menit pembayaran di aplikasi GoPay Merchant. RRN bank berbeda dari nomor transaksi GoPay. Tunda jika ada lebih dari satu kandidat.</p>
+    <strong>GoPay Merchant • {isGoPaySimulation() ? "Simulasi tanpa dana — hanya bukti fiktif" : "Verifikasi manual"}</strong>
+    <p>Cocokkan merchant, NMID, bank asal, nominal dan menit pembayaran di aplikasi GoPay Merchant. RRN bank berbeda dari nomor transaksi GoPay. Tunda jika ada lebih dari satu kandidat.</p>
     {proofUrl ? <a className="underline text-teal-800" href={proofUrl} target="_blank" rel="noreferrer">Buka bukti QRIS Pemain (privat)</a> : <p>Bukti belum tersedia atau gagal dibuka.</p>}
-    <label className="block">Nomor transaksi GoPay uji<input required name="reference" minLength={6} maxLength={128} autoComplete="off" className={field} /></label>
+    <label className="block">Nomor transaksi GoPay<input required name="reference" minLength={6} maxLength={128} autoComplete="off" className={field} /></label>
     <label className="block">Nominal bruto (Rp)<input required name="amount" type="number" min="1" step="1" className={field} /></label>
     <label className="block">Waktu transaksi GoPay (WIB, menit)<input required name="time" type="datetime-local" step="60" className={field} /></label>
     <label className="block"><input required type="checkbox" name="success" /> Status selesai, NMID, bank, nominal dan waktu cocok; tidak ada kandidat transaksi lain yang ambigu.</label>
     {verify.isError && <p role="alert" className="text-red-700">{verify.error.message}</p>}
-    <Button type="submit" disabled={!proofUrl || verify.isPending || reject.isPending}>{verify.isPending ? "Memeriksa…" : "Verifikasi & aktifkan tiket uji"}</Button>
+    <Button type="submit" disabled={!proofUrl || verify.isPending || reject.isPending}>{verify.isPending ? "Memeriksa…" : "Verifikasi & aktifkan tiket"}</Button>
     <Button type="button" variant="outline" disabled={verify.isPending || reject.isPending} onClick={() => { const reason = window.prompt("Alasan penolakan (hanya jika tidak ada dana yang cocok)"); if (reason && window.confirm("Sudah cek GoPay Merchant dan tidak ada dana yang diterima untuk klaim ini?")) reject.mutate(reason); }}>Tolak klaim tanpa dana</Button>
     {reject.isError && <p role="alert">{reject.error.message}</p>}
   </form>;
@@ -509,7 +510,7 @@ function GoPayReconciliation({ booking }: { booking: BookingRow }) {
       });
       if(error) throw new Error(error.message);
     },
-    onSuccess:async()=>{setNotice("Dana uji tercatat. Periksa status booking terbaru.");await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["admin-bookings"]}),client.invalidateQueries({queryKey:["admin-booking-summary"]}),client.invalidateQueries({queryKey:["admin-overview"]})]);}
+    onSuccess:async()=>{setNotice("Dana tercatat. Periksa status booking terbaru.");await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["admin-bookings"]}),client.invalidateQueries({queryKey:["admin-booking-summary"]}),client.invalidateQueries({queryKey:["admin-overview"]})]);}
   });
   const refund=useMutation({
     mutationFn:async (input:{item:GoPayExceptionRow;form:FormData})=>{
@@ -521,22 +522,22 @@ function GoPayReconciliation({ booking }: { booking: BookingRow }) {
       });
       if(error) throw new Error(error.message);
     },
-    onSuccess:async()=>{setNotice("Status refund uji diperbarui.");await client.invalidateQueries({queryKey:key});}
+    onSuccess:async()=>{setNotice("Status refund diperbarui.");await client.invalidateQueries({queryKey:key});}
   });
   const eligible=booking.status==="pending_verification" || booking.status==="cancelled" || !!booking.paid_at || (booking.status==="awaiting_payment"&&!!booking.payment_expires_at&&Date.parse(booking.payment_expires_at)<=Date.now());
   const disabled=record.isPending||refund.isPending;
   const inputClass="mt-1 block w-full rounded-lg border bg-white p-2";
   return <section className="mt-4 space-y-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-slate-900">
-    <h3 className="font-bold">Rekonsiliasi QRIS • Staging</h3>
-    <p>Catat dana uji yang masuk terlambat, setelah pembatalan, lebih dari sekali, atau dengan nominal salah. Tidak mengaktifkan tiket dan tidak mengirim uang.</p>
+    <h3 className="font-bold">Rekonsiliasi QRIS {isGoPaySimulation() ? "• Simulasi tanpa dana" : ""}</h3>
+    <p>Catat dana yang masuk terlambat, setelah pembatalan, lebih dari sekali, atau dengan nominal salah. Tidak mengaktifkan tiket dan tidak mengirim uang.</p>
     {booking.status==="pending_verification" && <p className="text-amber-800">Gunakan rekonsiliasi hanya jika nominal bukti yang cocok berbeda dari tagihan. Booking akan dibatalkan dan nominal yang benar-benar diterima masuk antrean refund penuh. Bayaran sesuai tagihan harus diverifikasi melalui formulir biasa.</p>}
-    {eligible && <form className="space-y-2" onSubmit={event=>{event.preventDefault();if(!disabled&&window.confirm(booking.status==="pending_verification"?"Catat nominal salah dan batalkan booking uji "+booking.code+"?":"Catat dana uji ini untuk booking "+booking.code+"?")) record.mutate(new FormData(event.currentTarget));}}>
+    {eligible && <form className="space-y-2" onSubmit={event=>{event.preventDefault();if(!disabled&&window.confirm(booking.status==="pending_verification"?"Catat nominal salah dan batalkan booking "+booking.code+"?":"Catat dana ini untuk booking "+booking.code+"?")) record.mutate(new FormData(event.currentTarget));}}>
       <label className="block">Nomor transaksi GoPay<input name="transaction" required minLength={6} maxLength={128} className={inputClass} /></label>
       <label className="block">Nominal bruto (Rp)<input name="amount" type="number" required min="1" step="1" className={inputClass} /></label>
       <label className="block">Waktu GoPay (WIB)<input name="time" type="datetime-local" step="60" required className={inputClass} /></label>
       <label className="block">Catatan pencocokan<textarea name="note" required minLength={5} maxLength={500} className={inputClass} placeholder="Bank, waktu, dan alasan. Hindari data PAN atau nomor rekening." /></label>
       <label className="block"><input name="matched" type="checkbox" required /> Transaksi berhasil, bukti Pemain cocok dan tidak ambigu.</label>
-      <Button type="submit" disabled={disabled}>Catat pembayaran uji</Button>
+      <Button type="submit" disabled={disabled}>Catat pembayaran</Button>
     </form>}
     {record.isError && <p role="alert" className="text-red-700">{record.error.message}</p>}
     {items.isLoading && <p>Memuat riwayat…</p>}
@@ -546,11 +547,11 @@ function GoPayReconciliation({ booking }: { booking: BookingRow }) {
       <p className="break-all text-xs">GoPay {item.transaction_id} • {dateTime(item.merchant_time)}</p>
       <p>{item.status==="refunded"?"Refund tercatat selesai":item.status==="processing"?"Sedang diproses":"Menunggu pemeriksaan"}</p>
       {item.status==="refunded"?<p className="break-all text-xs">Referensi refund {item.refund_reference}</p>:
-        <form className="space-y-2" onSubmit={event=>{event.preventDefault();if(!disabled&&window.confirm("Perbarui status refund uji?")) refund.mutate({item,form:new FormData(event.currentTarget)});}}>
+        <form className="space-y-2" onSubmit={event=>{event.preventDefault();if(!disabled&&window.confirm("Perbarui status refund?")) refund.mutate({item,form:new FormData(event.currentTarget)});}}>
           <label className="block">Catatan tindakan<textarea required name="note" minLength={5} maxLength={500} className={inputClass}/></label>
           {item.status==="processing" && <>
             <label className="block">Referensi refund GoPay<input required name="refundReference" minLength={6} maxLength={128} className={inputClass}/></label>
-            <label className="block"><input required name="refunded" type="checkbox"/> Pengembalian sejumlah {money(item.gross_idr)} telah selesai di GoPay Merchant (uji fiktif).</label>
+            <label className="block"><input required name="refunded" type="checkbox"/> Pengembalian sejumlah {money(item.gross_idr)} telah selesai di GoPay Merchant.</label>
           </>}
           <Button type="submit" disabled={disabled} variant="outline">{item.status==="processing"?"Catat refund selesai":"Mulai proses refund"}</Button>
         </form>}
@@ -560,3 +561,4 @@ function GoPayReconciliation({ booking }: { booking: BookingRow }) {
     {notice && <p role="status">{notice}</p>}
   </section>;
 }
+

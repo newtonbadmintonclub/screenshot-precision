@@ -10,8 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { isGoPaySimulation } from "@/lib/newton-db";
-import { QrisPanel } from "@/components/mabar/QrisPanel";
+import { QrisPanel, useQrisMode } from "@/components/mabar/QrisPanel";
 import { supabase } from "@/lib/newton-client";
 import { useProfile } from "@/hooks/use-auth";
 import { STATUS_META, canRequestChange, type BookingStatus } from "@/lib/booking-status";
@@ -38,6 +37,7 @@ type MyBooking = {
   code: string;
   status: BookingStatus;
   payment_method: string | null;
+  payment_provider: string | null;
   payment_expires_at: string | null;
   payment_proof_path: string | null;
   payment_proof_uploaded_at: string | null;
@@ -57,7 +57,7 @@ function useMyBookings() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bookings")
-        .select("id,code,status,payment_method,payment_expires_at,payment_proof_path,payment_proof_uploaded_at,waitlist_position,waitlist_offered_at,waitlist_offer_expires_at,amount,player_name,level,created_at,events(title,starts_at,time_slots,venue,maps_url)")
+        .select("id,code,status,payment_method,payment_provider,payment_expires_at,payment_proof_path,payment_proof_uploaded_at,waitlist_position,waitlist_offered_at,waitlist_offer_expires_at,amount,player_name,level,created_at,events(title,starts_at,time_slots,venue,maps_url)")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as MyBooking[];
@@ -174,7 +174,8 @@ const TONE: Record<string, string> = {
 
 function TicketCard({ booking: b, past = false }: { booking: MyBooking; past?: boolean }) {
   const meta = STATUS_META[b.status];
-  const claimPending = isGoPaySimulation() && b.payment_method === "qris" && b.status === "pending_verification";
+  const mode = useQrisMode();
+  const claimPending = b.payment_provider === "gopay_manual" && b.status === "pending_verification";
   const can = claimPending ? { cancel: false, swap: false } : canRequestChange(b.status);
   const [dialog, setDialog] = useState<null | "cancel" | "swap" | "pay">(null);
   const [proofFile, setProofFile] = useState<File | null>(null);
@@ -206,7 +207,7 @@ function TicketCard({ booking: b, past = false }: { booking: MyBooking; past?: b
             {b.player_name} • {b.level} • {b.payment_method === "qris" ? "QRIS" : b.payment_method === "transfer" ? "Transfer Manual" : "Waiting List"}
             {b.amount ? ` • ${formatRp(b.amount)}` : ""}
           </p>
-          {isGoPaySimulation() && b.payment_method === "qris" && (expiredHold || b.status === "cancelled") && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Jika pembayaran terlanjur dilakukan, jangan bayar lagi. Hubungi Admin dengan kode {b.code} dan bukti pembayaran yang sudah menutupi data pribadi.</p>}
+          {b.payment_provider === "gopay_manual" && (expiredHold || b.status === "cancelled") && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Jika pembayaran terlanjur dilakukan, jangan bayar lagi. Hubungi Admin dengan kode {b.code} dan bukti pembayaran yang sudah menutupi data pribadi.</p>}
           {!past && (
             <div className="flex flex-wrap gap-2 pt-1">
               {b.status === "waiting_list" && b.waitlist_offer_expires_at && new Date(b.waitlist_offer_expires_at) > new Date() && (
@@ -214,7 +215,7 @@ function TicketCard({ booking: b, past = false }: { booking: MyBooking; past?: b
                   <p className="font-bold text-teal-900">🎉 Slot mabar tersedia untukmu!</p>
                   <p className="mt-1 text-xs text-teal-800">Ambil slot sebelum {formatDateTime(b.waitlist_offer_expires_at)}. Jika lewat, tawaran diteruskan ke pemain berikutnya.</p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Button size="sm" disabled={waitlistBusy} onClick={async () => {
+                    <Button size="sm" disabled={waitlistBusy || !mode.enabled} onClick={async () => {
                       setWaitlistBusy(true);
                       try {
                         const { error } = await supabase.rpc("accept_waitlist_offer", { _booking_id: b.id, _payment_method: "qris" });
@@ -413,3 +414,4 @@ function SwapDialog({ booking, open, onOpenChange }: { booking: MyBooking; open:
     </Dialog>
   );
 }
+

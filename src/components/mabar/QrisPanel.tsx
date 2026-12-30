@@ -1,4 +1,4 @@
-import { isGoPaySimulation } from "@/lib/newton-db";
+import { isGoPaySimulation, newtonDbConfig, NEWTON_SUPABASE_URL } from "@/lib/newton-db";
 import { supabase } from "@/lib/newton-client";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,17 +23,47 @@ function useCountdown(target?: string) {
   return { ms, label: `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` };
 }
 
-export function QrisPanel(props: Parameters<typeof GatewayPanel>[0]) {
-  return isGoPaySimulation() ? <Simulation bookingId={props.bookingId} /> : <GatewayPanel {...props} />;
+export function useQrisMode() {
+  const query = useQuery({
+    queryKey: ["newton-qris-mode"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_newton_qris_mode", {});
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: 5000,
+    staleTime: 0,
+  });
+  const live = !query.isError && query.data === "live" && newtonDbConfig().url === NEWTON_SUPABASE_URL;
+  const simulation = !query.isError && query.data === "simulation" && isGoPaySimulation();
+  return { live, simulation, enabled: live || simulation };
 }
 
-function Simulation({ bookingId }: { bookingId: string }) {
+export function QrisPanel(props: Parameters<typeof GatewayPanel>[0]) {
+  const provider = useQuery({
+    queryKey: ["booking-payment-provider", props.bookingId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("bookings").select("payment_provider").eq("id", props.bookingId).single();
+      if (error) throw error;
+      return data.payment_provider;
+    },
+    retry: false,
+  });
+  if (provider.isError) return <p role="alert">Pembayaran belum bisa dimuat. Coba lagi dari Tiket Saya.</p>;
+  if (provider.isLoading) return <p>Memuat metode pembayaran…</p>;
+  if (provider.data === "gopay_manual") return <ManualQris bookingId={props.bookingId} />;
+  if (provider.data === "xendit") return <GatewayPanel {...props} />;
+  return <p>Metode pembayaran tidak tersedia.</p>;
+}
+
+function ManualQris({ bookingId }: { bookingId: string }) {
+  const mode = useQrisMode();
   const client = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const query = useQuery({
-    queryKey: ["simulation-qris", bookingId],
+    queryKey: ["manual-qris", bookingId],
     queryFn: async () => {
       const { data, error } = await supabase.from("bookings")
         .select("code,amount,status,payment_expires_at").eq("id", bookingId).single();
@@ -52,7 +82,7 @@ function Simulation({ bookingId }: { bookingId: string }) {
   async function uploadProof() {
     if (!file || busy) return;
     if (!["image/jpeg","image/png"].includes(file.type) || file.size === 0 || file.size > 5 * 1024 * 1024) {
-      setMessage("Pilih bukti uji JPG/PNG maksimal 5 MB."); return;
+      setMessage("Pilih bukti JPG/PNG maksimal 5 MB."); return;
     }
     setBusy(true); setMessage("");
     try {
@@ -67,15 +97,26 @@ function Simulation({ bookingId }: { bookingId: string }) {
     } catch (e) { setMessage(e instanceof Error ? e.message : "Bukti belum terkirim."); }
     finally { setBusy(false); }
   }
-  return <div className="space-y-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
-    <strong>Simulasi QRIS GoPay Merchant • Jangan kirim uang</strong>
+  return <div className="space-y-3 rounded-xl border bg-card p-4 text-sm">
+    <strong>{mode.simulation ? "Simulasi QRIS GoPay Merchant • Jangan kirim uang" : "QRIS GoPay Merchant"}</strong>
     {query.isError ? <p>Gagal memuat booking. Buka kembali Tiket Saya.</p> : !row ? <p>Memuat…</p> :
-      row.status === "confirmed" ? <p>Tiket uji sudah aktif.</p> :
-      row.status === "pending_verification" ? <p>Bukti QRIS uji terkirim. Tunggu pemeriksaan Admin.</p> :
-      row.status !== "awaiting_payment" || !timer?.ms ? <p>Sesi pembayaran tidak aktif.</p> :
-      <><p>{row.code} • {formatRp(row.amount)} • Sisa waktu {timer.label}</p>
-      <p>Newton Badminton Club • Nominal uji sesuai tagihan.</p>
-      <p>Gunakan bukti fiktif JPG/PNG maksimal 5 MB. Jangan unggah data rekening pribadi.</p><input aria-label="Bukti QRIS uji" type="file" accept="image/jpeg,image/png" onChange={event => setFile(event.target.files?.[0] ?? null)} /><Button type="button" disabled={!file || busy} onClick={() => void uploadProof()}>{busy ? "Mengunggah…" : "Unggah bukti QRIS uji"}</Button>{message && <p role="alert">{message}</p>}</>}
+      row.status === "confirmed" ? <p>Tiket sudah aktif.</p> :
+      row.status === "pending_verification" ? <p>Bukti QRIS terkirim. Tunggu pemeriksaan Admin.</p> :
+      row.status !== "awaiting_payment" || !timer?.ms ? <p>Sesi pembayaran tidak aktif. Jika dana sudah dikirim, jangan bayar lagi dan hubungi Admin dengan kode booking.</p> :
+      <><p className="font-semibold">{row.code} • {formatRp(row.amount)} • Sisa waktu {timer.label}</p>
+      {mode.live && <div className="space-y-2 text-center">
+        <div className="mx-auto w-fit rounded-xl border bg-white p-4"><QRCode value="00020101021126610014COM.GO-JEK.WWW01189360091437264263530210G7264263530303UMI51440014ID.CO.QRIS.WWW0215ID10266775569320303UMI5204794153033605802ID5921Newton Badminton Club6006MALANG61056512462070703A016304B7EB" size={230} /></div>
+        <p className="font-bold">Newton Badminton Club</p>
+        <p>NMID: ID1026677556932</p>
+        <p>Scan atau simpan tangkapan layar QRIS, lalu bayar tepat <strong>{formatRp(row.amount)}</strong> melalui aplikasi yang mendukung QRIS. Pastikan nama merchant dan nominal benar sebelum membayar.</p>
+        <p>QRIS statis: nominal diisi sendiri. Bayar hanya sekali dan unggah bukti sebelum waktu habis. Tiket aktif setelah pemeriksaan Admin.</p>
+      </div>}
+      {mode.simulation && <p>Gunakan bukti fiktif JPG/PNG. Jangan kirim uang atau unggah data rekening pribadi.</p>}
+      {!mode.enabled && <p>QRIS sedang dinonaktifkan. Jangan melakukan pembayaran baru. Jika sudah membayar, unggah bukti sebelum waktu habis atau hubungi Admin.</p>}
+      <p>Unggah bukti JPG/PNG maksimal 5 MB. Tutupi informasi rekening pribadi yang tidak diperlukan; sisakan nama merchant, nominal, waktu, bank dan referensi transaksi.</p>
+      <input aria-label="Bukti QRIS" type="file" accept="image/jpeg,image/png" onChange={event => setFile(event.target.files?.[0] ?? null)} />
+      <Button type="button" disabled={!file || busy} onClick={() => void uploadProof()}>{busy ? "Mengunggah…" : "Unggah bukti QRIS"}</Button>
+      {message && <p role="alert">{message}</p>}</>}
   </div>;
 }
 
@@ -176,3 +217,4 @@ function GatewayPanel({ bookingId, onSwitchToTransfer, switching }: { bookingId:
     </div>
   );
 }
+

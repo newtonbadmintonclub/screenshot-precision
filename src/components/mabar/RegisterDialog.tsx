@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CopyButton } from "./CopyButton";
-import { QrisPanel } from "./QrisPanel";
+import { QrisPanel, useQrisMode } from "./QrisPanel";
 import { QuotaBar } from "./QuotaBar";
 import { useAuth, useProfile } from "@/hooks/use-auth";
 import { supabase } from "@/lib/newton-client";
@@ -153,7 +153,9 @@ function WebRegistration({ event, isFull, onDone }: { event: PublicEvent; isFull
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [level, setLevel] = useState<Level>("Intermediate");
-  const [method, setMethod] = useState<"qris" | "transfer">("qris");
+  const [method, setMethod] = useState<"qris" | "transfer">("transfer");
+  const mode = useQrisMode();
+  useEffect(() => { if (!mode.enabled) setMethod("transfer"); }, [mode.enabled]);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [booking, setBooking] = useState<Booking | null>(null);
@@ -173,7 +175,7 @@ function WebRegistration({ event, isFull, onDone }: { event: PublicEvent; isFull
         <LogIn className="mx-auto h-8 w-8 text-teal" />
         <div>
           <p className="font-bold text-navy">Login dulu untuk daftar via website</p>
-          <p className="mt-1 text-sm text-muted-foreground">Dapat E-Ticket, cek kuota otomatis, bayar QRIS instan, dan notifikasi status.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Dapat E-Ticket, cek kuota otomatis, bayar QRIS atau transfer, dan notifikasi status.</p>
         </div>
         <Button asChild variant="cta" size="lg" className="w-full">
           <Link to="/auth" search={{ redirect: "/jadwal" }}>Masuk / Daftar Akun</Link>
@@ -328,14 +330,13 @@ function WebRegistration({ event, isFull, onDone }: { event: PublicEvent; isFull
         <div className="space-y-3">
           <p className="text-sm font-semibold text-navy">Metode Pembayaran • {formatRp(event.price)}</p>
           <div className="grid gap-2" role="radiogroup" aria-label="Metode pembayaran">
-            <PayOption
+            {mode.enabled && <PayOption
               active={method === "qris"}
               onClick={() => setMethod("qris")}
               icon={<QrCode className="h-5 w-5" />}
-              title="QRIS / Payment Gateway"
-              desc="Konfirmasi instan otomatis. Bisa semua e-wallet & m-banking."
-              badge="Instan"
-            />
+              title="QRIS GoPay Merchant"
+              desc="Bayar melalui QRIS, unggah bukti, lalu tunggu verifikasi Admin."
+            />}
             <PayOption
               active={method === "transfer"}
               onClick={() => setMethod("transfer")}
