@@ -1,3 +1,5 @@
+import { isGoPaySimulation } from "@/lib/newton-db";
+import { supabase } from "@/lib/newton-client";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,7 +23,40 @@ function useCountdown(target?: string) {
   return { ms, label: `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` };
 }
 
-export function QrisPanel({ bookingId, onSwitchToTransfer, switching }: { bookingId: string; onSwitchToTransfer?: () => void; switching?: boolean }) {
+export function QrisPanel(props: Parameters<typeof GatewayPanel>[0]) {
+  return isGoPaySimulation() ? <Simulation bookingId={props.bookingId} /> : <GatewayPanel {...props} />;
+}
+
+function Simulation({ bookingId }: { bookingId: string }) {
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: ["simulation-qris", bookingId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("bookings")
+        .select("code,amount,status,payment_expires_at").eq("id", bookingId).single();
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: q => q.state.data?.status === "awaiting_payment" ? 10000 : false,
+  });
+  const row = query.data;
+  const timer = useCountdown(row?.payment_expires_at ?? undefined);
+  useEffect(() => {
+    if (row?.status === "confirmed") {
+      for (const key of ["my-bookings", "notifications", "events"]) void client.invalidateQueries({ queryKey: [key] });
+    }
+  }, [client, row?.status]);
+  return <div className="space-y-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
+    <strong>Simulasi QRIS GoPay Merchant • Jangan kirim uang</strong>
+    {query.isError ? <p>Gagal memuat booking. Buka kembali Tiket Saya.</p> : !row ? <p>Memuat…</p> :
+      row.status === "confirmed" ? <p>Tiket uji sudah aktif.</p> :
+      row.status !== "awaiting_payment" || !timer?.ms ? <p>Sesi pembayaran tidak aktif.</p> :
+      <><p>{row.code} • {formatRp(row.amount)} • Sisa waktu {timer.label}</p>
+      <p>Sampaikan kode booking ke Admin untuk simulasi verifikasi. Tiket aktif setelah Admin mengonfirmasi.</p></>}
+  </div>;
+}
+
+function GatewayPanel({ bookingId, onSwitchToTransfer, switching }: { bookingId: string; onSwitchToTransfer?: () => void; switching?: boolean }) {
   const start = useServerFn(startQrisPayment);
   const queryClient = useQueryClient();
   const q = useQuery({
