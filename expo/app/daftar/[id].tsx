@@ -33,7 +33,7 @@ export default function DaftarScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, loading: sessionLoading } = useSession();
   const signedIn = Boolean(session);
-  const mine = useApi(listMyBookings, "Tiket", signedIn);
+  const mine = useApi(listMyBookings, "Mabar", signedIn);
   const existing = activeByEvent(mine.data?.bookings ?? [], Date.now()).get(id);
   const events = useApi(listEvents, "Jadwal mabar");
   const links = useApi(getAppLinks, "Tautan klub");
@@ -119,7 +119,7 @@ export default function DaftarScreen() {
         {!waiting ? (
           <Text className="pt-stack text-[15px] leading-[21px] text-muted-foreground">
             {isGoPaySimulation && ticket.status === "awaiting_payment"
-              ? "Simulasi QRIS " + formatRp(ticket.amount) + ". Jangan kirim uang. Buka tiket untuk melanjutkan verifikasi uji."
+              ? "Simulasi QRIS " + formatRp(ticket.amount) + ". Jangan kirim uang. Buka Mabar Saya untuk melanjutkan verifikasi uji."
               : "Bayar " + formatRp(ticket.amount) + " lewat transfer. Nomor rekening dikirim Admin lewat WhatsApp."}
           </Text>
         ) : (
@@ -137,7 +137,7 @@ export default function DaftarScreen() {
           </Pressable>
         ) : null}
         <Button variant="tinted" onPress={() => router.dismissTo("/tiket")}>
-          Lihat tiket saya
+          Lihat Mabar Saya
         </Button>
       </ScrollView>
     );
@@ -206,7 +206,7 @@ export default function DaftarScreen() {
             {!sessionLoading && !signedIn ? (
               <View className="items-start gap-item pt-inset">
                 <Text className="text-[15px] leading-[21px] text-muted-foreground">
-                  Masuk dulu supaya tiket tersimpan di akun kamu.
+                  Masuk dulu supaya pendaftaran tersimpan di akun kamu.
                 </Text>
                 <Button onPress={() => router.push("/masuk")}>Masuk untuk daftar</Button>
               </View>
@@ -220,7 +220,7 @@ export default function DaftarScreen() {
                   router.navigate({ pathname: "/tiket", params: { eventId: id, filter: "active" } })
                 }
               >
-                Lihat tiket
+                Lihat Mabar
               </Button>
             ) : signedIn && mine.data ? (
               <View className="gap-item pt-inset">
@@ -272,3 +272,4 @@ export default function DaftarScreen() {
     </KeyboardAvoidingView>
   );
 }
+

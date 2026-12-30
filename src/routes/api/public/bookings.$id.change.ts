@@ -27,14 +27,14 @@ export const Route = createFileRoute("/api/public/bookings/$id/change")({
             .eq("user_id", userId)
             .maybeSingle();
           if (readError) throw readError;
-          if (!booking) throw apiError(404, "Tiket tidak ditemukan");
+          if (!booking) throw apiError(404, "Pendaftaran tidak ditemukan");
 
           const actions = ticketActions(booking.status as BookingStatus, booking.payment_method, booking.payment_expires_at);
           if (input.type === "cancel") {
-            if (!actions.canCancel) throw apiError(409, "Tiket ini tidak bisa dibatalkan.");
+            if (!actions.canCancel) throw apiError(409, "Pendaftaran ini tidak bisa dibatalkan.");
             if (!actions.cancelIsInstant && input.reason.length < 3) throw apiError(400, "Tulis alasan pembatalan.");
           } else {
-            if (!actions.canSwap) throw apiError(409, "Tiket ini tidak bisa dioper.");
+            if (!actions.canSwap) throw apiError(409, "Pendaftaran ini tidak bisa dioper.");
             if ((input.replacementName ?? "").length < 2) throw apiError(400, "Tulis nama player pengganti.");
             if (!/^[0-9+ -]{8,20}$/.test(input.replacementWhatsapp ?? "")) {
               throw apiError(400, "Nomor WhatsApp pengganti belum benar.");

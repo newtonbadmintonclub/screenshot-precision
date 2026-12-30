@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { Clock, MapPin, MessageCircle, MonitorSmartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SessionRoster } from "./SessionRoster";
 import { QuotaBar } from "./QuotaBar";
 import { formatDayParts, formatEventDate, formatRp } from "@/lib/brand";
 import type { PublicEvent } from "@/lib/public.functions";
 import { quotaState } from "@/lib/booking-status";
 
 export function EventCard({ event, onRegister }: { event: PublicEvent; onRegister: (e: PublicEvent, tab: "web" | "wa") => void }) {
+  const [rosterOpen, setRosterOpen] = useState(false);
   const d = formatDayParts(event.starts_at);
   const q = quotaState(event.filled, event.quota_max);
 
@@ -66,6 +69,7 @@ export function EventCard({ event, onRegister }: { event: PublicEvent; onRegiste
 
         <div className="mt-auto space-y-3 pt-3 sm:space-y-4 sm:pt-4">
           <QuotaBar filled={event.filled} quotaMax={event.quota_max} waitlist={event.waitlist} />
+          <details open={rosterOpen} onToggle={e => setRosterOpen(e.currentTarget.open)}><summary className="cursor-pointer text-xs font-semibold text-teal">Daftar Pemain</summary>{rosterOpen && <div className="mt-2"><SessionRoster eventId={event.id} /></div>}</details>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Button size="sm" variant="whatsapp" onClick={() => onRegister(event, "wa")}>
               <MessageCircle /> WhatsApp

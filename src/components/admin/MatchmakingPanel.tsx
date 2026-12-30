@@ -1,5 +1,3 @@
-import { MatchScore, type Score } from "./MatchScore";
-import { AttendanceScanner } from "./AttendanceScanner";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock3, Dices, RefreshCw, Search, Swords, Users, UserCheck } from "lucide-react";
@@ -12,7 +10,7 @@ type EventOption = { id: string; title: string; starts_at: string; venue: string
 type Player = { id: string; code: string; player_name: string; whatsapp: string; level: string; created_at: string };
 type Attendance = { id: string; booking_id: string; event_id: string; status: string; checked_in_at: string | null };
 type Match = { id: string; court: string; players: Player[]; teamA: Player[]; teamB: Player[] };
-type SavedMatch = Score & { id: string; match_no: number; court: string; status: string; match_players: { team: string; position: number; booking: Player | null }[] };
+type SavedMatch = { id: string; match_no: number; court: string; status: string; match_players: { team: string; position: number; booking: Player | null }[] };
 const LEVEL_LABEL: Record<string, string> = { Beginner: "Beginner", Intermediate: "Intermediate", Advance: "Advance" };
 
 function formatDate(value: string) {
@@ -101,7 +99,7 @@ export function MatchmakingPanel() {
     enabled: !!latestPlan.data?.id,
     queryFn: async () => {
       const { data: matchRows, error: matchError } = await supabase.from("event_matches")
-        .select("id,match_no,court,status,score_a,score_b").eq("plan_id", latestPlan.data!.id).order("match_no", { ascending: true });
+        .select("id,match_no,court,status").eq("plan_id", latestPlan.data!.id).order("match_no", { ascending: true });
       if (matchError) throw matchError;
       const ids = (matchRows ?? []).map((match) => match.id);
       if (!ids.length) return [] as SavedMatch[];
@@ -141,7 +139,7 @@ export function MatchmakingPanel() {
         ? table.update(values).eq("event_id", eventId).eq("booking_id", bookingId).eq("status", "no_show")
         : table.insert({ event_id: eventId, booking_id: bookingId, ...values });
       const { error } = await write.select("id").single();
-      if (error) throw new Error(error.code === "23505" ? "Tiket sudah tercatat. Daftar diperbarui." : "Gagal mencatat kehadiran. Periksa status tiket dan izin Admin.");
+      if (error) throw new Error(error.code === "23505" ? "Kehadiran sudah tercatat. Daftar diperbarui." : "Gagal mencatat kehadiran. Periksa status pendaftaran dan izin Admin.");
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: ["admin-event-attendance", eventId] });
@@ -216,9 +214,6 @@ export function MatchmakingPanel() {
                 <div><h3 className="font-display text-base font-bold text-[#142b4d]">Presensi peserta</h3><p className="text-xs text-slate-500">Check-in dilakukan Admin saat pemain hadir di lokasi.</p></div>
                 <Badge variant="outline" className="border-teal-200 bg-teal-50 text-teal-800">{checkedCount} / {players.data?.length ?? 0} hadir</Badge>
               </div>
-              <AttendanceScanner key={eventId} players={players.data ?? []}
-                checked={new Set(checkedInPlayers.map(player => player.id))}
-                busy={checkIn.isPending || undoCheckIn.isPending} onCheckIn={id => checkIn.mutateAsync(id)} />
               {matchError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{matchError.message}</div>}
               <div className="overflow-x-auto rounded-xl border border-slate-100">
                 <table className="w-full min-w-[620px] text-left text-sm">
@@ -260,7 +255,7 @@ export function MatchmakingPanel() {
         <Card className="rounded-2xl border-slate-200 bg-white shadow-sm">
           <CardHeader><CardTitle className="font-display text-lg text-[#142b4d]">Jadwal pertandingan tersimpan</CardTitle><CardDescription>{latestPlan.data.title} • {formatDate(latestPlan.data.created_at)}</CardDescription></CardHeader>
           <CardContent className="grid gap-3 xl:grid-cols-2">
-            {savedMatches.data?.map((match) => <Card key={match.id} className="rounded-xl border-slate-200 shadow-none"><CardHeader className="pb-2"><div className="flex justify-between"><CardTitle className="text-sm">Pertandingan {match.match_no}</CardTitle><Badge variant="outline">{match.court}</Badge></div></CardHeader><CardContent className="grid gap-2 sm:grid-cols-2">{(["A","B"] as const).map((team) => <div key={team} className="rounded-lg bg-slate-50 p-3"><p className="mb-2 text-xs font-bold text-[#142b4d]">Regu {team}</p>{(match.match_players ?? []).filter((item) => item.team === team).sort((a,b) => a.position-b.position).map((item) => <p key={item.booking?.id ?? item.position} className="py-1 text-sm text-slate-700">{item.booking?.player_name ?? "Pemain"}</p>)}</div>)}<MatchScore key={[match.id,match.status,match.score_a,match.score_b].join("-")} game={match} reload={()=>savedMatches.refetch()} /></CardContent></Card>)}
+            {savedMatches.data?.map((match) => <Card key={match.id} className="rounded-xl border-slate-200 shadow-none"><CardHeader className="pb-2"><div className="flex justify-between"><CardTitle className="text-sm">Pertandingan {match.match_no}</CardTitle><Badge variant="outline">{match.court}</Badge></div></CardHeader><CardContent className="grid gap-2 sm:grid-cols-2">{(["A","B"] as const).map((team) => <div key={team} className="rounded-lg bg-slate-50 p-3"><p className="mb-2 text-xs font-bold text-[#142b4d]">Regu {team}</p>{(match.match_players ?? []).filter((item) => item.team === team).sort((a,b) => a.position-b.position).map((item) => <p key={item.booking?.id ?? item.position} className="py-1 text-sm text-slate-700">{item.booking?.player_name ?? "Pemain"}</p>)}</div>)}</CardContent></Card>)}
           </CardContent>
         </Card>
       )}

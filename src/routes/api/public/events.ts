@@ -42,6 +42,7 @@ export const Route = createFileRoute(
           players: z.array(
             z.object({
               initials: z.string(),
+              display_name: z.string().optional(),
               skill: z.string().nullable(),
               is_me: z.boolean(),
             })
@@ -79,7 +80,7 @@ export const Route = createFileRoute(
 
           const { data, error } =
             await sb.rpc(
-              "mobile_session_players",
+              "newton_session_roster",
               {
                 p_event: input.eventId,
               }
@@ -197,3 +198,4 @@ export const Route = createFileRoute(
     ),
   },
 });
+

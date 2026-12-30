@@ -175,7 +175,7 @@ function WebRegistration({ event, isFull, onDone }: { event: PublicEvent; isFull
         <LogIn className="mx-auto h-8 w-8 text-teal" />
         <div>
           <p className="font-bold text-navy">Login dulu untuk daftar via website</p>
-          <p className="mt-1 text-sm text-muted-foreground">Dapat E-Ticket, cek kuota otomatis, bayar QRIS atau transfer, dan notifikasi status.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Konfirmasi keikutsertaan, cek kuota otomatis, bayar QRIS atau transfer, dan notifikasi status.</p>
         </div>
         <Button asChild variant="cta" size="lg" className="w-full">
           <Link to="/auth" search={{ redirect: "/jadwal" }}>Masuk / Daftar Akun</Link>
@@ -251,7 +251,7 @@ function WebRegistration({ event, isFull, onDone }: { event: PublicEvent; isFull
       return (
         <div className="space-y-4">
           <QrisPanel bookingId={booking.id} onSwitchToTransfer={switchToTransfer} switching={submitting} />
-          <Button asChild variant="outline" className="w-full"><Link to="/tiket">Lihat Tiket Saya</Link></Button>
+          <Button asChild variant="outline" className="w-full"><Link to="/tiket">Lihat Mabar Saya</Link></Button>
         </div>
       );
     }
@@ -261,7 +261,7 @@ function WebRegistration({ event, isFull, onDone }: { event: PublicEvent; isFull
           <div className="rounded-2xl bg-warning-soft p-5">
             <p className="flex items-center gap-2 font-bold text-navy"><Hourglass className="h-5 w-5 text-warning" /> Menunggu Verifikasi</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Slot kamu sudah ditahan dengan kode <span className="font-bold text-navy">{booking.code}</span>. Transfer {formatRp(booking.amount)} lalu unggah bukti melalui halaman Tiket Saya.
+              Slot kamu sudah ditahan dengan kode <span className="font-bold text-navy">{booking.code}</span>. Transfer {formatRp(booking.amount)} lalu unggah bukti melalui halaman Mabar Saya.
             </p>
             {TRANSFER_ACCOUNT ? (
               <div className="mt-3 rounded-xl bg-card p-3 text-sm">
@@ -273,9 +273,9 @@ function WebRegistration({ event, isFull, onDone }: { event: PublicEvent; isFull
             )}
           </div>
           <Button asChild variant="cta" size="lg" className="w-full">
-            <Link to="/tiket" onClick={onDone}>Buka Tiket & Upload Bukti Transfer</Link>
+            <Link to="/tiket" onClick={onDone}>Buka Mabar Saya & Unggah Bukti</Link>
           </Button>
-          <Button asChild variant="outline" className="w-full"><Link to="/tiket" onClick={onDone}>Lihat Tiket Saya</Link></Button>
+          <Button asChild variant="outline" className="w-full"><Link to="/tiket" onClick={onDone}>Lihat Mabar Saya</Link></Button>
         </div>
       );
     }
@@ -286,7 +286,7 @@ function WebRegistration({ event, isFull, onDone }: { event: PublicEvent; isFull
           <p className="mt-2 font-display text-lg font-extrabold text-navy">Kamu di Waiting List #{booking.waitlist_position}</p>
           <p className="mt-1 text-sm text-muted-foreground">Kalau slot tersedia, sistem akan mengirim notifikasi dan memberi waktu 30 menit untuk mengambil slot.</p>
         </div>
-        <Button asChild variant="outline" className="w-full"><Link to="/tiket" onClick={onDone}>Lihat Tiket Saya</Link></Button>
+        <Button asChild variant="outline" className="w-full"><Link to="/tiket" onClick={onDone}>Lihat Mabar Saya</Link></Button>
       </div>
     );
   }

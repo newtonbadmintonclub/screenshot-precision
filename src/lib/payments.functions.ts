@@ -18,10 +18,10 @@ export const startQrisPayment = createServerFn({ method: "POST" })
       .eq("id", data.bookingId)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!b) throw new Error("Tiket tidak ditemukan");
+    if (!b) throw new Error("Pendaftaran tidak ditemukan");
     if (b.status === "confirmed") return { state: "confirmed" };
     if (b.status !== "awaiting_payment" || b.payment_method !== "qris" || !b.payment_expires_at) {
-      throw new Error("Tiket ini tidak menunggu pembayaran QRIS");
+      throw new Error("Pendaftaran ini tidak menunggu pembayaran QRIS");
     }
     if (new Date(b.payment_expires_at) <= new Date()) return { state: "expired" };
     if (b.payment_provider !== "xendit") return { state: "unavailable", message: "Gunakan panel QRIS GoPay Merchant." };

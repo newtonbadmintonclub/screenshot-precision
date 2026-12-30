@@ -29,7 +29,7 @@ export function SessionPlayers({ id }: { id: string }) {
         <Text>Memuat Pemain…</Text>
       ) : !data?.players.length ? (
         <Text className="text-[14px] text-muted-foreground">
-          Inisial dan level terlihat setelah kamu mendapat slot.
+          Nama Pemain terlihat setelah keikutsertaanmu terkonfirmasi.
         </Text>
       ) : (
         data.players.map((p, i) => (
@@ -37,7 +37,7 @@ export function SessionPlayers({ id }: { id: string }) {
             <Text className="rounded-full bg-secondary px-item py-stack font-heading">
               {p.initials}
             </Text>
-            <Text className="flex-1">{p.is_me ? "Kamu" : "Pemain " + (i + 1)}</Text>
+            <Text className="flex-1">{"display_name" in p && typeof p.display_name === "string" ? p.display_name + (p.is_me ? " (Kamu)" : "") : p.is_me ? "Kamu" : "Pemain " + (i + 1)}</Text>
             <Text className="text-[14px] text-muted-foreground">{p.skill || "—"}</Text>
           </View>
         ))
@@ -141,7 +141,7 @@ export function MemberPanel({
         </Button>
       )}
       {message ? <Text accessibilityLiveRegion="polite">{message}</Text> : null}
-      <Text className="font-heading text-[17px]">Statistik tiket</Text>
+      <Text className="font-heading text-[17px]">Statistik Mabar</Text>
       {tickets.error ? (
         <LoadError message={tickets.error} onRetry={tickets.retry} />
       ) : tickets.data ? (
@@ -158,7 +158,7 @@ export function MemberPanel({
             ))}
           </View>
           <Text className="text-[12px] text-muted-foreground">
-            Dari {rows.length} tiket terbaru. Tiket aktif bisa termasuk tiket terkonfirmasi.
+            Dari {rows.length} pendaftaran terbaru.
           </Text>
         </>
       ) : (

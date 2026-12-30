@@ -1,5 +1,5 @@
 import { isGoPaySimulation } from "@/lib/newton-config.runtime";
-import { ProofUpload, TicketQR } from "@/components/TicketActions";
+import { ProofUpload } from "@/components/TicketActions";
 import { archived, paymentExpired } from "@/lib/ticket-state";
 import { useTicketClock } from "@/lib/use-ticket-clock";
 import { useState } from "react";
@@ -44,7 +44,7 @@ function TicketRow({
     <View className="mx-margin mb-inset overflow-hidden rounded-card border border-border bg-card">
       <View className="gap-stack bg-[#0F2544] p-inset">
         <Text className="font-heading text-[12px] tracking-[2px] text-[#91EBE7]">
-          NEWTON BC • TIKET MABAR
+          NEWTON BC • MABAR SAYA
         </Text>
         <Text className="text-[17px] font-semibold leading-[22px] text-white">
           {booking.eventTitle ?? "Mabar"}
@@ -97,13 +97,13 @@ function TicketRow({
             <Text className="font-heading">QRIS GoPay Merchant · Simulasi</Text>
             <Text>Newton Badminton Club</Text>
             <Text className="font-heading">{formatRp(booking.amount)}</Text>
-            <Text className="text-[13px]">Jangan kirim uang. Unggah bukti pembayaran fiktif untuk kode {booking.code}. Setelah Admin menyetujui, muat ulang tiket.</Text>
+            <Text className="text-[13px]">Jangan kirim uang. Unggah bukti pembayaran fiktif untuk kode {booking.code}. Setelah Admin menyetujui, perbarui status.</Text>
             <Button variant="tinted" onPress={() => void refresh()}>Perbarui status pembayaran</Button>
           </View>
         ) : null}
         {isGoPaySimulation && booking.status === "pending_verification" && booking.paymentMethod === "qris" ? (
           <View className="gap-stack p-item">
-            <Text>Bukti QRIS terkirim. Admin mencocokkan transaksi sebelum mengaktifkan tiket.</Text>
+            <Text>Bukti QRIS terkirim. Admin mencocokkan transaksi sebelum mengonfirmasi keikutsertaan.</Text>
             <Button variant="tinted" onPress={() => void refresh()}>Perbarui status pembayaran</Button>
           </View>
         ) : null}
@@ -115,7 +115,7 @@ function TicketRow({
         {expanded && (
           <View className="gap-stack pb-inset">
             {booking.status === "confirmed" && !archived(booking, now) ? (
-              <TicketQR code={booking.code} />
+              <Text className="font-heading text-primary">Berhasil Join Mabar. Nama kamu masuk daftar Pemain; cukup sebutkan nama saat hadir.</Text>
             ) : null}
             {booking.eventId && !archived(booking, now) ? (
               <Button
@@ -159,7 +159,7 @@ function TicketList({ signedIn, sessionLoading }: { signedIn: boolean; sessionLo
       const [bookings, links] = await Promise.all([listMyBookings(), getAppLinks()]);
       return { bookings: bookings.bookings, ticketsUrl: links.ticketsUrl };
     },
-    "Tiket kamu",
+    "Mabar kamu",
     signedIn,
   );
   const bookings = data?.bookings ?? [];
@@ -181,7 +181,7 @@ function TicketList({ signedIn, sessionLoading }: { signedIn: boolean; sessionLo
       renderItem={({ item }) => <TicketRow booking={item} now={now} refresh={retry} />}
       ListHeaderComponent={
         <View>
-          <ScreenTitle>Tiket saya</ScreenTitle>
+          <ScreenTitle>Mabar Saya</ScreenTitle>
           {signedIn && bookings.length > 0 ? (
             <View className="mx-margin mb-inset flex-row gap-stack">
               {["Aktif", "Riwayat"].map((label, i) => {
@@ -214,14 +214,14 @@ function TicketList({ signedIn, sessionLoading }: { signedIn: boolean; sessionLo
           ) : null}
           {signedIn && bookings.length > 0 && !visible.length ? (
             <Text className="px-margin text-muted-foreground">
-              {history ? "Belum ada riwayat tiket." : "Belum ada tiket aktif."}
+              {history ? "Belum ada riwayat Mabar." : "Belum ada pendaftaran aktif."}
             </Text>
           ) : null}
           {sessionLoading || (signedIn && loading) ? <SkeletonRows count={3} /> : null}
           {!sessionLoading && !signedIn ? (
             <View className="items-start gap-item px-margin">
               <Text className="text-[15px] leading-[21px] text-muted-foreground">
-                Masuk dengan akun Newton BC untuk melihat tiket mabar dan status pembayarannya.
+                Masuk dengan akun Newton BC untuk melihat pendaftaran Mabar dan status pembayarannya.
               </Text>
               <Button onPress={() => router.push("/masuk")}>Masuk</Button>
             </View>
@@ -232,7 +232,7 @@ function TicketList({ signedIn, sessionLoading }: { signedIn: boolean; sessionLo
           {signedIn && !loading && !error && bookings.length === 0 ? (
             <View className="items-start gap-item px-margin">
               <Text className="text-[15px] leading-[21px] text-muted-foreground">
-                Belum ada tiket. Tiket muncul di sini setelah kamu daftar mabar.
+                Belum ada pendaftaran. Mabar muncul di sini setelah kamu mendaftar.
               </Text>
               <Button onPress={() => router.navigate("/")}>Lihat jadwal</Button>
             </View>
@@ -249,7 +249,7 @@ function TicketList({ signedIn, sessionLoading }: { signedIn: boolean; sessionLo
               variant="tinted"
               onPress={() => void WebBrowser.openBrowserAsync(data.ticketsUrl)}
             >
-              Kelola tiket di website ↗
+              Kelola Mabar di website ↗
             </Button>
           </View>
         ) : undefined
@@ -257,3 +257,4 @@ function TicketList({ signedIn, sessionLoading }: { signedIn: boolean; sessionLo
     />
   );
 }
+

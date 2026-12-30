@@ -205,7 +205,7 @@ function Account() {
       {signedIn && confirmingDelete ? (
         <View className="mx-margin mt-inset gap-item rounded-card bg-card p-inset">
           <Text className="text-[15px] leading-[21px] text-foreground">
-            Akun, profil, dan akses tiket kamu dihapus permanen dan tidak bisa dikembalikan.
+            Akun, profil, dan akses pendaftaran kamu dihapus permanen dan tidak bisa dikembalikan.
           </Text>
           {deleteError ? (
             <Text className="text-[15px] leading-[21px] text-destructive">{deleteError}</Text>

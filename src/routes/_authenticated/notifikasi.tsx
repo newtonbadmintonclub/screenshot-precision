@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BellRing, CalendarClock, CheckCheck, CreditCard, Info, ListOrdered, MessageSquareReply, ShoppingBag, Ticket } from "lucide-react";
+import { Bell, BellRing, CalendarClock, CheckCheck, CreditCard, Info, ListOrdered, MessageSquareReply, ShoppingBag, CalendarCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/newton-client";
 import { formatDateTime } from "@/lib/brand";
@@ -11,8 +11,8 @@ export const Route = createFileRoute("/_authenticated/notifikasi")({
     meta: [
       { title: "Notifikasi — Newton BC Malang" },
       { name: "description", content: "Konfirmasi booking, verifikasi pembayaran, waiting list, dan pengingat mabar Newton BC." },
-      { property: "og:title", content: "Notifikasi Player — Newton BC" },
-      { property: "og:description", content: "Kotak masuk player Newton Badminton Club Malang." },
+      { property: "og:title", content: "Notifikasi Pemain — Newton BC" },
+      { property: "og:description", content: "Kotak masuk Pemain Newton Badminton Club Malang." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/notifikasi")({
 });
 
 const ICONS: Record<string, { icon: typeof Bell; cls: string }> = {
-  booking: { icon: Ticket, cls: "bg-success-soft text-success" },
+  booking: { icon: CalendarCheck, cls: "bg-success-soft text-success" },
   payment: { icon: CreditCard, cls: "bg-warning-soft text-warning" },
   waitlist: { icon: ListOrdered, cls: "bg-teal-soft text-teal" },
   reminder: { icon: CalendarClock, cls: "bg-orange-soft text-orange" },

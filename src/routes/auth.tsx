@@ -20,9 +20,9 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Masuk / Daftar — Newton Badminton Club Malang" },
-      { name: "description", content: "Masuk atau buat akun player Newton BC untuk daftar mabar, bayar QRIS, dan pantau E-Ticket." },
+      { name: "description", content: "Masuk atau buat akun player Newton BC untuk daftar mabar, bayar QRIS, dan pantau status pendaftaran." },
       { property: "og:title", content: "Masuk ke Portal Player Newton BC" },
-      { property: "og:description", content: "Daftar mabar online, E-Ticket, dan notifikasi status booking." },
+      { property: "og:description", content: "Daftar mabar online, konfirmasi keikutsertaan, dan notifikasi status booking." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -163,7 +163,7 @@ function AuthPage() {
         <div className="hidden space-y-5 lg:block">
           <img src={logoUrl} alt="" className="h-28 w-28 object-contain" />
           <h1 className="display-title text-5xl">Portal Player</h1>
-          <p className="max-w-sm text-on-dark-muted">Daftar mabar sekali klik, bayar QRIS instan, simpan E-Ticket, dan dapat kabar waiting list langsung di akunmu.</p>
+          <p className="max-w-sm text-on-dark-muted">Daftar mabar sekali klik, bayar QRIS instan, simpan konfirmasi keikutsertaan, dan dapat kabar waiting list langsung di akunmu.</p>
           <p className="font-display text-lg font-bold text-orange">“{BRAND.tagline}”</p>
         </div>
 
@@ -181,7 +181,7 @@ function AuthPage() {
             <>
               <div className="mb-5 lg:hidden">
                 <h1 className="text-2xl font-extrabold text-navy">Portal Player</h1>
-                <p className="text-sm text-muted-foreground">Masuk untuk daftar mabar & lihat E-Ticket.</p>
+                <p className="text-sm text-muted-foreground">Masuk untuk daftar mabar & lihat status Mabar.</p>
               </div>
               <div className="grid gap-2">
                 <Button type="button" variant="outline" size="lg" onClick={() => oauth()} disabled={busy}>

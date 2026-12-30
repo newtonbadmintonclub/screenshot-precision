@@ -16,9 +16,9 @@ async function proofTicket(request: Request, id: string, userId: string) {
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;
-  if (!data) throw apiError(404, "Tiket tidak ditemukan");
+  if (!data) throw apiError(404, "Pendaftaran tidak ditemukan");
   if (!ticketActions(data.status as BookingStatus, data.payment_method, data.payment_expires_at, new Date(), data.payment_provider === "gopay_manual").canUploadProof) {
-    throw apiError(409, "Tiket ini tidak sedang menunggu bukti pembayaran.");
+    throw apiError(409, "Pendaftaran ini tidak sedang menunggu bukti pembayaran.");
   }
   return sb;
 }

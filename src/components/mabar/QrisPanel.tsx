@@ -49,7 +49,7 @@ export function QrisPanel(props: Parameters<typeof GatewayPanel>[0]) {
     },
     retry: false,
   });
-  if (provider.isError) return <p role="alert">Pembayaran belum bisa dimuat. Coba lagi dari Tiket Saya.</p>;
+  if (provider.isError) return <p role="alert">Pembayaran belum bisa dimuat. Coba lagi dari Mabar Saya.</p>;
   if (provider.isLoading) return <p>Memuat metode pembayaran…</p>;
   if (provider.data === "gopay_manual") return <ManualQris bookingId={props.bookingId} />;
   if (provider.data === "xendit") return <GatewayPanel {...props} />;
@@ -99,8 +99,8 @@ function ManualQris({ bookingId }: { bookingId: string }) {
   }
   return <div className="space-y-3 rounded-xl border bg-card p-4 text-sm">
     <strong>{mode.simulation ? "Simulasi QRIS GoPay Merchant • Jangan kirim uang" : "QRIS GoPay Merchant"}</strong>
-    {query.isError ? <p>Gagal memuat booking. Buka kembali Tiket Saya.</p> : !row ? <p>Memuat…</p> :
-      row.status === "confirmed" ? <p>Tiket sudah aktif.</p> :
+    {query.isError ? <p>Gagal memuat booking. Buka kembali Mabar Saya.</p> : !row ? <p>Memuat…</p> :
+      row.status === "confirmed" ? <p>Pembayaran terverifikasi. Kamu berhasil join Mabar.</p> :
       row.status === "pending_verification" ? <p>Bukti QRIS terkirim. Tunggu pemeriksaan Admin.</p> :
       row.status !== "awaiting_payment" || !timer?.ms ? <p>Sesi pembayaran tidak aktif. Jika dana sudah dikirim, jangan bayar lagi dan hubungi Admin dengan kode booking.</p> :
       <><p className="font-semibold">{row.code} • {formatRp(row.amount)} • Sisa waktu {timer.label}</p>
@@ -109,7 +109,7 @@ function ManualQris({ bookingId }: { bookingId: string }) {
         <p className="font-bold">Newton Badminton Club</p>
         <p>NMID: ID1026677556932</p>
         <p>Scan atau simpan tangkapan layar QRIS, lalu bayar tepat <strong>{formatRp(row.amount)}</strong> melalui aplikasi yang mendukung QRIS. Pastikan nama merchant dan nominal benar sebelum membayar.</p>
-        <p>QRIS statis: nominal diisi sendiri. Bayar hanya sekali dan unggah bukti sebelum waktu habis. Tiket aktif setelah pemeriksaan Admin.</p>
+        <p>QRIS statis: nominal diisi sendiri. Bayar hanya sekali dan unggah bukti sebelum waktu habis. Nama kamu masuk daftar Pemain setelah pemeriksaan Admin.</p>
       </div>}
       {mode.simulation && <p>Gunakan bukti fiktif JPG/PNG. Jangan kirim uang atau unggah data rekening pribadi.</p>}
       {!mode.enabled && <p>QRIS sedang dinonaktifkan. Jangan melakukan pembayaran baru. Jika sudah membayar, unggah bukti sebelum waktu habis atau hubungi Admin.</p>}
@@ -166,7 +166,7 @@ function GatewayPanel({ bookingId, onSwitchToTransfer, switching }: { bookingId:
       <div className="space-y-2 rounded-2xl bg-success-soft p-6 text-center">
         <CheckCircle2 className="mx-auto h-10 w-10 text-success" />
         <p className="font-display text-lg font-extrabold text-navy">Pembayaran diterima!</p>
-        <p className="text-sm text-muted-foreground">E-Ticket kamu sudah aktif. Cek di menu Tiket Saya.</p>
+        <p className="text-sm text-muted-foreground">Kamu berhasil join Mabar. Cek daftar Pemain di Mabar Saya.</p>
       </div>
     );
   }

@@ -122,7 +122,7 @@ function Index() {
             {[
               { icon: CalendarCheck2, t: "Pilih jadwal", d: "Lihat kuota real-time tiap sesi. Kalau penuh, masuk waiting list otomatis." },
               { icon: QrCode, t: "Bayar QRIS / Transfer", d: "QRIS terkonfirmasi instan. Transfer manual cukup kirim bukti ke WA Admin." },
-              { icon: BellRing, t: "Dapat E-Ticket", d: "Tiket & notifikasi status ada di Tiket Saya. Bisa ajukan cancel atau oper slot." },
+              { icon: BellRing, t: "Berhasil Join Mabar", d: "Status keikutsertaan dan notifikasi ada di Mabar Saya. Bisa ajukan cancel atau oper slot." },
             ].map((s, i) => (
               <li key={s.t} className="relative rounded-2xl border border-border bg-background p-6">
                 <span className="display-title absolute right-5 top-4 text-5xl text-muted">{i + 1}</span>

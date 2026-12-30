@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, LogOut, ShieldCheck, Ticket, UserRound } from "lucide-react";
+import { Bell, LogOut, ShieldCheck, CalendarCheck, UserRound } from "lucide-react";
 import { Logo } from "./Logo";
 import { CartDrawer } from "@/components/store/CartDrawer";
 import { Button } from "@/components/ui/button";
@@ -86,7 +86,7 @@ export function SiteHeader() {
               </Button>
               <Button asChild variant="outline" className="hidden sm:inline-flex">
                 <Link to="/tiket">
-                  <Ticket /> Tiket Saya
+                  <CalendarCheck /> Mabar Saya
                 </Link>
               </Button>
               <DropdownMenu>
@@ -106,7 +106,7 @@ export function SiteHeader() {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
                     <Link to="/tiket">
-                      <Ticket /> Tiket & Mabar Saya
+                      <CalendarCheck /> Mabar Saya
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>

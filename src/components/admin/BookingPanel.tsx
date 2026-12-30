@@ -2,19 +2,20 @@ import { isGoPaySimulation } from "@/lib/newton-db";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  CalendarDays, CheckCircle2, Clock3, Download, Eye, ListChecks, Search, Ticket, X,
+  CalendarDays, CheckCircle2, Clock3, Download, Eye, ListChecks, Search, Ticket, X, MessageCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { GoPayExceptionRow } from "@/lib/newton-schema";
+import { confirmationWhatsApp } from "@/lib/mabar-confirmation";
 import { supabase } from "@/lib/newton-client";
 
 const PAGE_SIZE = 10;
 const STATUS_OPTIONS = [
   { value: "all", label: "Semua status" },
   { value: "awaiting_payment", label: "Menunggu pembayaran" },
-  { value: "pending_verification", label: "Verifikasi transfer" },
+  { value: "pending_verification", label: "Verifikasi pembayaran" },
   { value: "confirmed", label: "Terkonfirmasi" },
   { value: "waiting_list", label: "Waiting list" },
   { value: "cancel_requested", label: "Pengajuan pembatalan" },
@@ -45,7 +46,7 @@ type BookingRow = {
   payment_proof_uploaded_at: string | null;
   waitlist_offered_at: string | null;
   waitlist_offer_expires_at: string | null;
-  events: { title: string; starts_at: string; venue: string; time_slots: string } | null;
+  events: { title: string; starts_at: string; venue: string; time_slots: string; maps_url: string | null } | null;
   booking_requests: {
     id: string;
     request_type: string;
@@ -62,7 +63,7 @@ type EventOption = { id: string; title: string; starts_at: string };
 
 const STATUS_LABEL: Record<string, string> = {
   awaiting_payment: "Menunggu pembayaran",
-  pending_verification: "Verifikasi transfer",
+  pending_verification: "Verifikasi pembayaran",
   confirmed: "Terkonfirmasi",
   waiting_list: "Waiting list",
   cancel_requested: "Pengajuan pembatalan",
@@ -112,7 +113,7 @@ export function BookingPanel() {
     queryFn: async () => {
       let query = supabase
         .from("bookings")
-        .select("id,code,event_id,user_id,player_name,whatsapp,level,channel,payment_method,payment_provider,status,waitlist_position,amount,created_at,updated_at,payment_expires_at,paid_at,payment_proof_path,payment_proof_uploaded_at,waitlist_offered_at,waitlist_offer_expires_at,events(title,starts_at,venue,time_slots),booking_requests(id,request_type,reason,replacement_name,replacement_whatsapp,status,created_at)", { count: "exact" });
+        .select("id,code,event_id,user_id,player_name,whatsapp,level,channel,payment_method,payment_provider,status,waitlist_position,amount,created_at,updated_at,payment_expires_at,paid_at,payment_proof_path,payment_proof_uploaded_at,waitlist_offered_at,waitlist_offer_expires_at,events(title,starts_at,venue,time_slots,maps_url),booking_requests(id,request_type,reason,replacement_name,replacement_whatsapp,status,created_at)", { count: "exact" });
       if (status !== "all") query = query.eq("status", status);
       if (eventId !== "all") query = query.eq("event_id", eventId);
       if (search.trim()) {
@@ -143,6 +144,15 @@ export function BookingPanel() {
   });
 
   const queryClient = useQueryClient();
+  async function refreshConfirmedBooking(bookingId: string) {
+    const { data, error } = await supabase.from("bookings").select("status,paid_at,updated_at").eq("id", bookingId).single();
+    // A successful verification is authoritative only after reading the latest row.
+    setSelected(current => current?.id === bookingId && !error && data?.status === "confirmed"
+      ? { ...current, status: "confirmed", paid_at: data.paid_at, updated_at: data.updated_at }
+      : null);
+    void queryClient.invalidateQueries({ queryKey: ["session-roster"] });
+    void queryClient.invalidateQueries({ queryKey: ["events"] });
+  }
   const reviewMutation = useMutation({
     mutationFn: async (input: { bookingId: string; action: string; requestId?: string; reason?: string }) => {
       const { data, error } = await supabase.rpc("admin_review_booking", {
@@ -154,13 +164,14 @@ export function BookingPanel() {
       if (error) throw error;
       return data;
     },
-    onSuccess: async () => {
+    onSuccess: async (_result, input) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin-bookings"] }),
         queryClient.invalidateQueries({ queryKey: ["admin-booking-summary"] }),
         queryClient.invalidateQueries({ queryKey: ["admin-overview"] }),
       ]);
-      setSelected(null);
+      if (input.action === "approve_transfer") await refreshConfirmedBooking(input.bookingId);
+      else setSelected(null);
     },
   });
 
@@ -193,9 +204,9 @@ export function BookingPanel() {
       approve_transfer: "Konfirmasi bahwa bukti transfer sudah diperiksa dan nominal sesuai. Booking akan diaktifkan.",
       reject_transfer: "Tolak verifikasi transfer ini? Booking akan dibatalkan.",
       approve_cancel: "Setujui pembatalan booking ini? Ini tidak memproses refund dana secara otomatis.",
-      reject_cancel: "Tolak pembatalan dan kembalikan tiket ke status sebelumnya?",
-      approve_swap: "Setujui oper slot dan ganti nama serta WhatsApp peserta pada tiket?",
-      reject_swap: "Tolak oper slot dan kembalikan tiket ke status sebelumnya?",
+      reject_cancel: "Tolak pembatalan dan kembalikan pendaftaran ke status sebelumnya?",
+      approve_swap: "Setujui oper slot dan ganti nama serta WhatsApp Pemain pada pendaftaran?",
+      reject_swap: "Tolak oper slot dan kembalikan pendaftaran ke status sebelumnya?",
     };
     if (!window.confirm(messages[action] ?? "Lanjutkan tindakan ini?")) return;
     const reason = action.startsWith("reject_")
@@ -252,7 +263,7 @@ export function BookingPanel() {
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan booking">
         <SummaryCard label="Terkonfirmasi" value={summary.data?.confirmed} icon={<CheckCircle2 />} tint="green" />
         <SummaryCard label="Menunggu pembayaran" value={summary.data?.awaiting_payment} icon={<Clock3 />} tint="orange" />
-        <SummaryCard label="Verifikasi transfer" value={summary.data?.pending_verification} icon={<Ticket />} tint="blue" />
+        <SummaryCard label="Verifikasi pembayaran" value={summary.data?.pending_verification} icon={<Ticket />} tint="blue" />
         <SummaryCard label="Waiting list" value={summary.data?.waiting_list} icon={<ListChecks />} tint="purple" />
       </section>
 
@@ -369,11 +380,12 @@ export function BookingPanel() {
               <Detail label="Posisi waiting list" value={selected.waitlist_position?.toString() ?? "—"} />
               <Detail label="Update terakhir" value={dateTime(selected.updated_at)} />
             </div>
+            {selected.status === "confirmed" && selected.paid_at && <WhatsAppConfirmation booking={selected} />}
             {selected.payment_provider === "gopay_manual" && (
               <GoPayReconciliation key={"reconcile-" + selected.id} booking={selected} />
             )}
             {selected.status === "pending_verification" && selected.payment_provider === "gopay_manual" && (
-              <GoPayReview key={selected.id} booking={selected} proofUrl={proofPreview.data} onDone={() => setSelected(null)} />
+              <GoPayReview key={selected.id} booking={selected} proofUrl={proofPreview.data} onDone={verified => { if (verified) void refreshConfirmedBooking(selected.id); else setSelected(null); }} />
             )}
             {selected.status === "pending_verification" && selected.payment_method === "transfer" && (
               <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
@@ -385,7 +397,7 @@ export function BookingPanel() {
                   <p className="mt-3 text-xs text-red-700">Bukti tidak dapat dibuka: {proofPreview.error?.message ?? "Coba muat ulang."}</p>
                 ) : <p className="mt-3 rounded-lg bg-white p-3 text-xs text-amber-800">Pemain belum mengunggah bukti transfer. Verifikasi belum dapat disetujui.</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Button size="sm" disabled={reviewMutation.isPending || !selected.payment_proof_path || proofPreview.isError} onClick={() => runReview("approve_transfer")} className="bg-emerald-600 text-white hover:bg-emerald-700">Verifikasi & Aktifkan Tiket</Button>
+                  <Button size="sm" disabled={reviewMutation.isPending || !selected.payment_proof_path || proofPreview.isError} onClick={() => runReview("approve_transfer")} className="bg-emerald-600 text-white hover:bg-emerald-700">Verifikasi & Konfirmasi Join Mabar</Button>
                   <Button size="sm" variant="outline" disabled={reviewMutation.isPending} onClick={() => runReview("reject_transfer")} className="border-red-200 text-red-700 hover:bg-red-50">Tolak Pembayaran</Button>
                 </div>
               </div>
@@ -445,7 +457,7 @@ function Detail({ label, value }: { label: string; value: string }) {
   return <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-1 break-words text-sm font-semibold text-slate-800">{value}</p></div>;
 }
 
-function GoPayReview({ booking, proofUrl, onDone }: { booking: BookingRow; proofUrl: string | undefined; onDone: () => void }) {
+function GoPayReview({ booking, proofUrl, onDone }: { booking: BookingRow; proofUrl: string | undefined; onDone: (verified: boolean) => void }) {
   const client = useQueryClient();
   const verify = useMutation({
     mutationFn: async (form: FormData) => {
@@ -461,15 +473,15 @@ function GoPayReview({ booking, proofUrl, onDone }: { booking: BookingRow; proof
     onSuccess: async () => {
       await Promise.all(["admin-bookings", "admin-booking-summary", "admin-overview"]
         .map(key => client.invalidateQueries({ queryKey: [key] })));
-      onDone();
+      onDone(true);
     },
   });
-  const reject = useMutation({ mutationFn: async (reason: string) => { const { error } = await supabase.rpc("admin_reject_gopay",{_booking_id:booking.id,_reason:reason,_checked_no_payment:true}); if (error) throw new Error(error.message); }, onSuccess: async () => { await Promise.all(["admin-bookings","admin-booking-summary","admin-overview"].map(key => client.invalidateQueries({queryKey:[key]}))); onDone(); } });
+  const reject = useMutation({ mutationFn: async (reason: string) => { const { error } = await supabase.rpc("admin_reject_gopay",{_booking_id:booking.id,_reason:reason,_checked_no_payment:true}); if (error) throw new Error(error.message); }, onSuccess: async () => { await Promise.all(["admin-bookings","admin-booking-summary","admin-overview"].map(key => client.invalidateQueries({queryKey:[key]}))); onDone(false); } });
   const field = "mt-1 block w-full rounded-lg border bg-white p-2";
   return <form className="space-y-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-slate-900"
     onSubmit={event => {
       event.preventDefault();
-      if (!verify.isPending && window.confirm("Aktifkan tiket " + booking.code + " untuk " + booking.player_name + "?"))
+      if (!verify.isPending && window.confirm("Konfirmasi pendaftaran " + booking.code + " untuk " + booking.player_name + "?"))
         verify.mutate(new FormData(event.currentTarget));
     }}>
     <strong>GoPay Merchant • {isGoPaySimulation() ? "Simulasi tanpa dana — hanya bukti fiktif" : "Verifikasi manual"}</strong>
@@ -480,7 +492,7 @@ function GoPayReview({ booking, proofUrl, onDone }: { booking: BookingRow; proof
     <label className="block">Waktu transaksi GoPay (WIB, menit)<input required name="time" type="datetime-local" step="60" className={field} /></label>
     <label className="block"><input required type="checkbox" name="success" /> Status selesai, NMID, bank, nominal dan waktu cocok; tidak ada kandidat transaksi lain yang ambigu.</label>
     {verify.isError && <p role="alert" className="text-red-700">{verify.error.message}</p>}
-    <Button type="submit" disabled={!proofUrl || verify.isPending || reject.isPending}>{verify.isPending ? "Memeriksa…" : "Verifikasi & aktifkan tiket"}</Button>
+    <Button type="submit" disabled={!proofUrl || verify.isPending || reject.isPending}>{verify.isPending ? "Memeriksa…" : "Verifikasi & konfirmasi Join Mabar"}</Button>
     <Button type="button" variant="outline" disabled={verify.isPending || reject.isPending} onClick={() => { const reason = window.prompt("Alasan penolakan (hanya jika tidak ada dana yang cocok)"); if (reason && window.confirm("Sudah cek GoPay Merchant dan tidak ada dana yang diterima untuk klaim ini?")) reject.mutate(reason); }}>Tolak klaim tanpa dana</Button>
     {reject.isError && <p role="alert">{reject.error.message}</p>}
   </form>;
@@ -529,7 +541,7 @@ function GoPayReconciliation({ booking }: { booking: BookingRow }) {
   const inputClass="mt-1 block w-full rounded-lg border bg-white p-2";
   return <section className="mt-4 space-y-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-slate-900">
     <h3 className="font-bold">Rekonsiliasi QRIS {isGoPaySimulation() ? "• Simulasi tanpa dana" : ""}</h3>
-    <p>Catat dana yang masuk terlambat, setelah pembatalan, lebih dari sekali, atau dengan nominal salah. Tidak mengaktifkan tiket dan tidak mengirim uang.</p>
+    <p>Catat dana yang masuk terlambat, setelah pembatalan, lebih dari sekali, atau dengan nominal salah. Tidak mengkonfirmasi Join Mabar dan tidak mengirim uang.</p>
     {booking.status==="pending_verification" && <p className="text-amber-800">Gunakan rekonsiliasi hanya jika nominal bukti yang cocok berbeda dari tagihan. Booking akan dibatalkan dan nominal yang benar-benar diterima masuk antrean refund penuh. Bayaran sesuai tagihan harus diverifikasi melalui formulir biasa.</p>}
     {eligible && <form className="space-y-2" onSubmit={event=>{event.preventDefault();if(!disabled&&window.confirm(booking.status==="pending_verification"?"Catat nominal salah dan batalkan booking "+booking.code+"?":"Catat dana ini untuk booking "+booking.code+"?")) record.mutate(new FormData(event.currentTarget));}}>
       <label className="block">Nomor transaksi GoPay<input name="transaction" required minLength={6} maxLength={128} className={inputClass} /></label>
@@ -562,3 +574,14 @@ function GoPayReconciliation({ booking }: { booking: BookingRow }) {
   </section>;
 }
 
+
+function WhatsAppConfirmation({ booking }: { booking: BookingRow }) {
+  const info = booking.events && confirmationWhatsApp({ playerName: booking.player_name, whatsapp: booking.whatsapp, code: booking.code, amount: booking.amount, event: booking.events });
+  if (!info) return <p className="mt-4 text-sm text-amber-700">Nomor WhatsApp atau detail Mabar belum lengkap.</p>;
+  return <section className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+    <p className="font-bold text-emerald-900">Pembayaran terverifikasi • Berhasil Join Mabar</p>
+    <p className="text-sm text-emerald-800">{isGoPaySimulation() ? "Simulasi: jangan kirim pesan sungguhan." : "Notifikasi akun Pemain dibuat saat pembayaran dikonfirmasi. Buka WhatsApp untuk meninjau dan mengirim pesan ke Pemain."}</p>
+    <details><summary className="cursor-pointer text-sm font-semibold">Pratinjau pesan</summary><p className="mt-2 whitespace-pre-wrap text-sm">{info.message}</p></details>
+    {!isGoPaySimulation() && <Button asChild variant="whatsapp"><a href={info.url} target="_blank" rel="noreferrer"><MessageCircle /> Buka WhatsApp Pemain</a></Button>}
+  </section>;
+}

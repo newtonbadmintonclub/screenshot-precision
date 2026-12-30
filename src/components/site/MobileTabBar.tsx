@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, Home, ShoppingBag, Ticket, Users } from "lucide-react";
+import { CalendarDays, Home, ShoppingBag, CalendarCheck, Users } from "lucide-react";
 
 const TABS = [
   { to: "/", label: "Beranda", icon: Home },
   { to: "/jadwal", label: "Jadwal", icon: CalendarDays },
-  { to: "/tiket", label: "Tiket", icon: Ticket },
+  { to: "/tiket", label: "Mabar Saya", icon: CalendarCheck },
   { to: "/store", label: "Store", icon: ShoppingBag },
   { to: "/komunitas", label: "Komunitas", icon: Users },
 ] as const;

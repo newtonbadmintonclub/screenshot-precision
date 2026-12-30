@@ -1,18 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import QRCode from "react-qr-code";
 import { toast } from "sonner";
-import { ArrowLeftRight, CalendarDays, Clock, FileImage, Landmark, Loader2, MapPin, QrCode, ShoppingBag, Ticket, Upload, XCircle } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, Clock, FileImage, Landmark, Loader2, MapPin, QrCode, ShoppingBag, Users, CheckCircle2, Upload, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SessionRoster } from "@/components/mabar/SessionRoster";
 import { QrisPanel, useQrisMode } from "@/components/mabar/QrisPanel";
 import { supabase } from "@/lib/newton-client";
-import { useProfile } from "@/hooks/use-auth";
+import { useProfile, useAuth } from "@/hooks/use-auth";
 import { STATUS_META, canRequestChange, type BookingStatus } from "@/lib/booking-status";
 import { formatDateTime, formatEventDate, formatRp } from "@/lib/brand";
 import { cn } from "@/lib/utils";
@@ -20,10 +20,10 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/tiket")({
   head: () => ({
     meta: [
-      { title: "Tiket & Mabar Saya — Newton BC Malang" },
-      { name: "description", content: "E-Ticket mabar, status pembayaran, pengajuan cancel & oper slot player Newton BC." },
-      { property: "og:title", content: "Tiket & Mabar Saya — Newton BC" },
-      { property: "og:description", content: "Kelola E-Ticket mabar Newton Badminton Club Malang." },
+      { title: "Mabar Saya — Newton BC Malang" },
+      { name: "description", content: "Pendaftaran mabar, status pembayaran, pengajuan cancel & oper slot player Newton BC." },
+      { property: "og:title", content: "Mabar Saya — Newton BC" },
+      { property: "og:description", content: "Kelola Pendaftaran mabar Newton Badminton Club Malang." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -34,6 +34,7 @@ export const Route = createFileRoute("/_authenticated/tiket")({
 
 type MyBooking = {
   id: string;
+  event_id: string;
   code: string;
   status: BookingStatus;
   payment_method: string | null;
@@ -52,12 +53,16 @@ type MyBooking = {
 };
 
 function useMyBookings() {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: ["my-bookings"],
+    queryKey: ["my-bookings", user?.id],
+    enabled: !!user,
+    refetchInterval: 10000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bookings")
-        .select("id,code,status,payment_method,payment_provider,payment_expires_at,payment_proof_path,payment_proof_uploaded_at,waitlist_position,waitlist_offered_at,waitlist_offer_expires_at,amount,player_name,level,created_at,events(title,starts_at,time_slots,venue,maps_url)")
+        .select("id,event_id,code,status,payment_method,payment_provider,payment_expires_at,payment_proof_path,payment_proof_uploaded_at,waitlist_position,waitlist_offered_at,waitlist_offer_expires_at,amount,player_name,level,created_at,events(title,starts_at,time_slots,venue,maps_url)")
+        .eq("user_id", user!.id)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as MyBooking[];
@@ -93,8 +98,8 @@ function TiketPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <div className="mb-6">
-        <p className="eyebrow text-teal">Portal Player</p>
-        <h1 className="display-title mt-1 text-3xl text-navy sm:text-4xl">Tiket & Mabar Saya</h1>
+        <p className="eyebrow text-teal">Portal Pemain</p>
+        <h1 className="display-title mt-1 text-3xl text-navy sm:text-4xl">Mabar Saya</h1>
         {profile && (
           <p className="mt-1 text-sm text-muted-foreground">
             Halo, <span className="font-semibold text-navy">{profile.full_name || "Player"}</span> • {profile.level}
@@ -156,8 +161,8 @@ function ListSkeleton() {
 function EmptyTickets() {
   return (
     <div className="grid place-items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-10 text-center">
-      <Ticket className="h-8 w-8 text-muted-foreground" />
-      <p className="font-bold text-navy">Belum ada tiket aktif</p>
+      <Users className="h-8 w-8 text-muted-foreground" />
+      <p className="font-bold text-navy">Belum ada pendaftaran aktif</p>
       <p className="text-sm text-muted-foreground">Yuk amankan slot di mabar berikutnya.</p>
       <Button asChild variant="cta"><Link to="/jadwal">Lihat Jadwal Mabar</Link></Button>
     </div>
@@ -186,7 +191,7 @@ function TicketCard({ booking: b, past = false }: { booking: MyBooking; past?: b
 
   return (
     <article className={cn("overflow-hidden rounded-2xl border border-border bg-card shadow-card", past && "opacity-75")}>
-      <div className="grid sm:grid-cols-[minmax(0,1fr)_170px]">
+      <div className={cn("grid", b.status === "confirmed" && "sm:grid-cols-[minmax(0,1fr)_170px]")}>
         <div className="space-y-3 p-5">
           <div className="flex flex-wrap items-center gap-2">
             <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", TONE[meta.tone])}>
@@ -207,6 +212,7 @@ function TicketCard({ booking: b, past = false }: { booking: MyBooking; past?: b
             {b.player_name} • {b.level} • {b.payment_method === "qris" ? "QRIS" : b.payment_method === "transfer" ? "Transfer Manual" : "Waiting List"}
             {b.amount ? ` • ${formatRp(b.amount)}` : ""}
           </p>
+          {!past && b.status === "confirmed" && <SessionRoster eventId={b.event_id} />}
           {b.payment_provider === "gopay_manual" && (expiredHold || b.status === "cancelled") && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Jika pembayaran terlanjur dilakukan, jangan bayar lagi. Hubungi Admin dengan kode {b.code} dan bukti pembayaran yang sudah menutupi data pribadi.</p>}
           {!past && (
             <div className="flex flex-wrap gap-2 pt-1">
@@ -231,7 +237,7 @@ function TicketCard({ booking: b, past = false }: { booking: MyBooking; past?: b
                       try {
                         const { error } = await supabase.rpc("accept_waitlist_offer", { _booking_id: b.id, _payment_method: "transfer" });
                         if (error) throw error;
-                        toast.success("Slot berhasil diamankan. Silakan unggah bukti transfer di tiket ini.");
+                        toast.success("Slot berhasil diamankan. Silakan unggah bukti transfer di halaman ini.");
                         await queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
                       } catch (error) { toast.error(error instanceof Error ? error.message : "Tawaran slot gagal diambil."); }
                       finally { setWaitlistBusy(false); }
@@ -242,11 +248,11 @@ function TicketCard({ booking: b, past = false }: { booking: MyBooking; past?: b
               {b.status === "awaiting_payment" && !expiredHold && (
                 <Button variant="cta" size="sm" onClick={() => setDialog("pay")}><QrCode /> Lanjutkan Bayar QRIS</Button>
               )}
-              {claimPending && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Bukti QRIS terkirim. Admin akan memeriksa transaksi sebelum tiket aktif. Hubungi Admin bila perlu bantuan.</p>}
+              {claimPending && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Bukti QRIS terkirim. Admin akan memeriksa transaksi sebelum nama kamu masuk daftar Pemain. Hubungi Admin bila perlu bantuan.</p>}
               {b.status === "pending_verification" && b.payment_method === "transfer" && (
                 <div className="w-full max-w-md rounded-xl border border-amber-200 bg-amber-50 p-3">
                   <div className="flex items-center gap-2 text-sm font-bold text-amber-900"><FileImage className="h-4 w-4" /> Bukti pembayaran transfer</div>
-                  {b.payment_proof_path ? <p className="mt-1 text-xs text-emerald-700">Bukti berhasil diunggah{b.payment_proof_uploaded_at ? " • " + formatDateTime(b.payment_proof_uploaded_at) : ""}. Admin akan memeriksa pembayaran.</p> : <p className="mt-1 text-xs text-amber-800">Unggah bukti transfer agar Admin dapat memverifikasi pembayaran dan mengaktifkan tiket.</p>}
+                  {b.payment_proof_path ? <p className="mt-1 text-xs text-emerald-700">Bukti berhasil diunggah{b.payment_proof_uploaded_at ? " • " + formatDateTime(b.payment_proof_uploaded_at) : ""}. Admin akan memeriksa pembayaran.</p> : <p className="mt-1 text-xs text-amber-800">Unggah bukti transfer agar Admin dapat memverifikasi pembayaran dan mengonfirmasi keikutsertaan.</p>}
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <Input type="file" accept="image/jpeg,image/png,application/pdf" className="h-9 max-w-[250px] bg-white text-xs file:mr-2 file:rounded-md file:border-0 file:bg-slate-100 file:px-2 file:py-1" onChange={(event) => setProofFile(event.target.files?.[0] ?? null)} />
                     <Button size="sm" disabled={!proofFile || proofBusy} onClick={async () => {
@@ -287,19 +293,9 @@ function TicketCard({ booking: b, past = false }: { booking: MyBooking; past?: b
             </div>
           )}
         </div>
-        <div className="ticket-perforation relative grid place-items-center border-t border-dashed border-border bg-muted/60 p-5 sm:border-l sm:border-t-0">
-          {b.status === "confirmed" ? (
-            <div className="text-center">
-              <div className="rounded-xl bg-card p-2"><QRCode value={b.code} size={104} /></div>
-              <p className="eyebrow mt-2 !text-[9px] text-navy">Tunjukkan saat check-in</p>
-            </div>
-          ) : (
-            <div className="text-center">
-              <Ticket className="mx-auto h-8 w-8 text-muted-foreground" />
-              <p className="mt-2 text-xs text-muted-foreground">E-Ticket aktif setelah terkonfirmasi</p>
-            </div>
-          )}
-        </div>
+        {b.status === "confirmed" && <div className="grid place-items-center border-t border-border bg-success-soft p-4 text-center sm:border-l sm:border-t-0">
+          <div><CheckCircle2 className="mx-auto h-8 w-8 text-success" /><p className="mt-2 text-sm font-bold text-navy">Berhasil Join Mabar</p><p className="mt-1 text-xs text-muted-foreground">Nama kamu masuk daftar Pemain. Cukup sebutkan nama saat hadir.</p></div>
+        </div>}
       </div>
       <CancelDialog booking={b} open={dialog === "cancel"} onOpenChange={(o) => setDialog(o ? "cancel" : null)} />
       <SwapDialog booking={b} open={dialog === "swap"} onOpenChange={(o) => setDialog(o ? "swap" : null)} />
@@ -350,7 +346,7 @@ function CancelDialog({ booking, open, onOpenChange }: { booking: MyBooking; ope
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="rounded-2xl sm:max-w-md">
         <DialogHeader className="text-left">
-          <DialogTitle className="text-navy">{instant ? "Batalkan tiket?" : "Ajukan Cancel & Refund"}</DialogTitle>
+          <DialogTitle className="text-navy">{instant ? "Batalkan pendaftaran?" : "Ajukan Cancel & Refund"}</DialogTitle>
           <DialogDescription>
             {instant ? "Slot / antrean kamu akan dilepas." : "Permintaan dikirim ke Admin. Refund diproses sesuai kebijakan klub setelah disetujui."}
           </DialogDescription>
@@ -385,7 +381,7 @@ function SwapDialog({ booking, open, onOpenChange }: { booking: MyBooking; open:
       <DialogContent className="rounded-2xl sm:max-w-md">
         <DialogHeader className="text-left">
           <DialogTitle className="text-navy">Oper Slot / Ganti Player</DialogTitle>
-          <DialogDescription>Isi data player pengganti. Admin akan verifikasi dan memindahkan tiket {booking.code}.</DialogDescription>
+          <DialogDescription>Isi data player pengganti. Admin akan verifikasi dan mengalihkan slot pendaftaran {booking.code}.</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-3"

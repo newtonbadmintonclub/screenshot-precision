@@ -377,6 +377,7 @@ type NewtonTables = {
 };
 
 type NewtonFunctions = {
+  newton_session_roster: { Args: { p_event: string }; Returns: { display_name: string; initials: string; skill: string | null; is_me: boolean }[] };
   get_newton_qris_mode: { Args: Record<string, never>; Returns: string };
   player_push: { Args: { _action: string; _token?: string }; Returns: boolean };
   my_player_activity: { Args: Record<string, never>; Returns: Record<string, unknown> };
