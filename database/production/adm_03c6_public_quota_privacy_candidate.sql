@@ -29,7 +29,7 @@ as $$
  from public.events e where e.status='active' and e.deleted_at is null;
 $$;
 revoke all on function public.event_quota() from public,anon,authenticated;
-grant execute on function public.event_quota() to anon,authenticated;
+grant execute on function public.event_quota() to anon,authenticated,service_role;
 
 -- Internal expiry processor locks the event before its bookings and skips
 -- concurrently locked sessions. Booking RPC still processes expirations.
@@ -54,6 +54,7 @@ begin
  return _processed;
 end $$;
 revoke all on function public.process_waitlist_expirations() from public,anon,authenticated;
+grant execute on function public.process_waitlist_expirations() to service_role;
 select cron.schedule('newton-waitlist-expiry','* * * * *','select public.process_waitlist_expirations();');
 
 -- Keep public/client schedule fields available, but actor UUIDs and private
