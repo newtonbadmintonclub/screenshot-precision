@@ -7,6 +7,14 @@ declare n integer; fk text;
 begin
  select count(*) into n from information_schema.columns where table_schema='public' and table_name='events' and column_name in ('status','updated_at','deleted_at','deleted_by','cancelled_at','cancelled_by','cancellation_reason','archived_at','archived_by','completed_at','previous_status');
  if n=0 then
+  if exists(select 1 from (values
+    ('book_event','1e704757ef35c04896576115e0872596'),
+    ('accept_waitlist_offer','be4a88078ba543032c079326d433124c'),
+    ('promote_waitlist_for_event','faa6d3c359a5e74e68f61a0b36643567'),
+    ('admin_verify_gopay','bf42c07aafeac9e33b86952810b7d693'),
+    ('admin_record_gopay_exception','3db13b8d8e89aff8f4e438b780f4a174'),
+    ('admin_update_refund_status','0ad9a747f8c9970671ab173762bf8934')
+  ) expected(name,digest) where (select count(*) from pg_proc p join pg_namespace ns on ns.oid=p.pronamespace where ns.nspname='public' and p.proname=expected.name and md5(pg_get_functiondef(p.oid))=expected.digest)<>1) then raise exception 'STOP: production RPC drift; re-audit'; end if;
   alter table public.events add column status text default 'active'::text not null,
    add column updated_at timestamp with time zone default now() not null,
    add column deleted_at timestamp with time zone,
@@ -715,6 +723,10 @@ CREATE OR REPLACE FUNCTION public.touch_event_updated_at()
  SET search_path TO ''
 AS $function$
 BEGIN
+    IF (OLD.deleted_at IS NOT NULL OR OLD.status <> 'active')
+       AND ROW(NEW.title,NEW.event_type,NEW.starts_at,NEW.time_slots,NEW.courts,NEW.venue,NEW.address,NEW.maps_url,NEW.price,NEW.quota_max,NEW.base_filled,NEW.is_featured,NEW.image_url,NEW.image_path)
+       IS DISTINCT FROM ROW(OLD.title,OLD.event_type,OLD.starts_at,OLD.time_slots,OLD.courts,OLD.venue,OLD.address,OLD.maps_url,OLD.price,OLD.quota_max,OLD.base_filled,OLD.is_featured,OLD.image_url,OLD.image_path)
+    THEN RAISE EXCEPTION 'Jadwal tidak aktif tidak dapat diubah.'; END IF;
     NEW.updated_at := now();
     RETURN NEW;
 END;
