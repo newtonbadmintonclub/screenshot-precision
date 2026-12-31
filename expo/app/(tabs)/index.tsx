@@ -18,6 +18,7 @@ import { symbolProps } from "@/lib/symbols";
 import { useTabInsets } from "@/lib/tab-insets";
 import { useThemeColors } from "@/lib/theme";
 import { useApi } from "@/lib/use-api";
+import { useScheduleUpdates } from "@/lib/schedule-sync";
 
 type ClubEvent = ListEventsOutput["events"][number];
 
@@ -151,6 +152,7 @@ function Schedule({ sample, signedIn }: { sample: boolean; signedIn: boolean }) 
     sample ? sampleEvents : listEvents,
     "Jadwal mabar",
   );
+  useScheduleUpdates(refresh, !sample);
   const waitingForTickets = signedIn && !tickets.data;
   const events = data?.events ?? [];
   const [next, ...rest] = events;

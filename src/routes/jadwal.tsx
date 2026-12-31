@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useScheduleUpdates } from "@/lib/use-schedule-updates";
 import { MapPin, MessageCircle } from "lucide-react";
 import { PageHero } from "@/components/site/PageHero";
 import { EventsGrid } from "@/components/mabar/EventsGrid";
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/jadwal")({
 });
 
 function JadwalPage() {
+  useScheduleUpdates();
   const { data: events } = useSuspenseQuery({ ...eventsQuery(), refetchInterval: 30_000 });
   return (
     <>

@@ -1,15 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
-
-const payloadSchema = z.object({
-  event: z.string(),
-  data: z.object({
-    qr_id: z.string().min(1).max(100),
-    reference_id: z.string().min(1).max(100),
-    status: z.string(),
-    amount: z.number().nonnegative(),
-  }),
-});
+import { parseXenditCallback } from "@/lib/xendit-callback";
 
 function safeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
@@ -28,27 +18,25 @@ export const Route = createFileRoute("/api/public/xendit-webhook")({
           return new Response("Unauthorized", { status: 401 });
         }
 
-        let parsed;
+        let body: unknown;
         try {
-          parsed = payloadSchema.safeParse(await request.json());
+          body = await request.json();
         } catch {
           return new Response("Invalid JSON", { status: 400 });
         }
-        if (!parsed.success) return new Response("Ignored", { status: 200 });
-
-        const { event, data } = parsed.data;
-        if (event !== "qr.payment" || data.status !== "SUCCEEDED") {
-          return new Response("Ignored", { status: 200 });
-        }
+        const parsed = parseXenditCallback(body);
+        if (parsed.kind === "invalid") return new Response("Invalid callback", { status: 400 });
+        if (parsed.kind === "ignored") return new Response("Ignored", { status: 200 });
+        const { data } = parsed;
 
         const { newtonAdmin } = await import("@/lib/newton-admin.server");
         const { error } = await newtonAdmin().rpc("confirm_qris_payment", {
           _qr_id: data.qr_id,
           _reference: data.reference_id,
-          _amount: Math.round(data.amount),
+          _amount: data.amount,
         });
         if (error) {
-          console.error("confirm_qris_payment failed", error.message);
+          console.error("confirm_qris_payment failed", error.code);
           return new Response("Not processed", { status: 422 });
         }
         return Response.json({ ok: true });

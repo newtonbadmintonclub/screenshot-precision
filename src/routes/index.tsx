@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useScheduleUpdates } from "@/lib/use-schedule-updates";
 import { ArrowRight, BellRing, CalendarCheck2, Handshake, MapPin, QrCode, ShieldCheck, Trophy } from "lucide-react";
 import heroImg from "@/assets/hero-smash.webp";
 import communityImg from "@/assets/community-mabar.webp";
@@ -31,7 +32,8 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const { data: events } = useSuspenseQuery(eventsQuery());
+  useScheduleUpdates();
+  const { data: events } = useSuspenseQuery({ ...eventsQuery(), refetchInterval: 30_000 });
   const { data: products } = useSuspenseQuery(productsQuery());
   const featured = events.find((e) => e.is_featured) ?? events[0];
 
