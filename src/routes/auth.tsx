@@ -12,7 +12,9 @@ import { logoUrl } from "@/components/site/Logo";
 import { supabase } from "@/lib/newton-client";
 import { useAuth } from "@/hooks/use-auth";
 import { BRAND, LEVELS, type Level } from "@/lib/brand";
-import { safeRedirect } from "@/lib/safe-redirect";
+import { safeRedirect, resolvePostLoginDestination } from "@/lib/safe-redirect";
+import { newtonDbConfig } from "@/lib/newton-db";
+import { adminRoleEnvironmentAllowed } from "@/components/admin/AdminRolesPanel";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } =>
@@ -86,8 +88,17 @@ function AuthPage() {
         return;
       }
 
-      const isAdmin = (data ?? []).some(({ role }) => role === "admin");
-      navigate({ to: isAdmin ? "/admin" : "/tiket", replace: true });
+      let scopedAccessEnabled = false;
+      try {
+        scopedAccessEnabled = typeof window !== "undefined"
+          && adminRoleEnvironmentAllowed(newtonDbConfig(), window.location.hostname);
+      } catch { /* Fail closed if deployment configuration is unavailable. */ }
+      const destination = await resolvePostLoginDestination(data ?? [], scopedAccessEnabled, async () => {
+        const { data: role, error: scopedError } = await supabase.rpc("admin_access_level");
+        if (scopedError) throw scopedError;
+        return role;
+      });
+      if (!cancelled) navigate({ to: destination, replace: true });
     };
 
     void redirectAfterLogin();
