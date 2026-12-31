@@ -22,6 +22,7 @@ import {
   Swords,
   Ticket,
   Users,
+  UserCheck,
   Wallet,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -71,6 +72,7 @@ const ADMIN_MENU = [
   { id: "events", label: "Jadwal Mabar", icon: CalendarDays, description: "Kelola sesi dan jadwal bermain" },
   { id: "bookings", label: "Booking", icon: Ticket, description: "Pendaftaran dan transaksi booking" },
   { id: "waiting-list", label: "Waiting List", icon: ListChecks, description: "Antrean peserta pada sesi penuh" },
+  { id: "attendance", label: "Absensi", icon: UserCheck, description: "Catat kehadiran pemain terkonfirmasi tanpa tiket" },
   { id: "matchmaking", label: "Matchmaking", icon: Swords, description: "Pencocokan pemain dan level permainan" },
   { id: "finance", label: "Keuangan", icon: Wallet, description: "Pembayaran, pemasukan, dan rekap" },
   { id: "inventory", label: "Inventaris", icon: Boxes, description: "Perlengkapan dan stok operasional klub" },
@@ -252,8 +254,10 @@ function AdminDashboardPage() {
             <BookingPanel />
           ) : activeSection === "waiting-list" ? (
             <WaitingListPanel />
+          ) : activeSection === "attendance" ? (
+            <MatchmakingPanel key="attendance" mode="attendance" />
           ) : activeSection === "matchmaking" ? (
-            <MatchmakingPanel />
+            <MatchmakingPanel key="matchmaking" />
           ) : activeSection === "finance" ? (
             <FinancePanel />
           ) : activeSection === "inventory" ? (
@@ -379,6 +383,7 @@ function SectionPlaceholder({ section, title, description, onBack }: { section: 
     events: "Kelola jadwal sesi mabar, kapasitas, lokasi, harga, publikasi, dan status pendaftaran.",
     bookings: "Kelola semua booking secara terpisah dari database Membership, termasuk detail pendaftar, status, dan riwayat transaksi.",
     "waiting-list": "Pantau antrean pemain ketika kuota sesi mabar sudah terpenuhi.",
+    attendance: "Catat kehadiran pemain terkonfirmasi berdasarkan nama tanpa tiket.",
     matchmaking: "Kelola pencocokan pemain berdasarkan level, preferensi, dan kebutuhan sesi.",
     finance: "Pantau pembayaran, pemasukan, pengeluaran, dan laporan keuangan klub.",
     inventory: "Catat perlengkapan klub, jumlah stok, kondisi, dan pergerakan inventaris.",

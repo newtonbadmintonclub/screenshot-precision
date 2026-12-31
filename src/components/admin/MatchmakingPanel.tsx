@@ -47,10 +47,12 @@ function buildMatches(players: Player[], courts: string[], seed: number) {
   return { matches, waiting: randomized.slice(matches.length * 4) };
 }
 
-export function MatchmakingPanel() {
+export function MatchmakingPanel({ mode = "matchmaking" }: { mode?: "matchmaking" | "attendance" }) {
+  const attendanceOnly = mode === "attendance";
   const queryClient = useQueryClient();
   const [eventId, setEventId] = useState("");
   const [search, setSearch] = useState("");
+  const [attendanceFilter, setAttendanceFilter] = useState<"all" | "present" | "absent">("all");
   const [seed, setSeed] = useState(0);
   const events = useQuery({
     queryKey: ["admin-matchmaking-events"],
@@ -86,7 +88,7 @@ export function MatchmakingPanel() {
   });
   const latestPlan = useQuery({
     queryKey: ["admin-event-match-plan", eventId],
-    enabled: !!eventId,
+    enabled: !attendanceOnly && !!eventId,
     queryFn: async () => {
       const { data, error } = await supabase.from("event_match_plans")
         .select("id,title,created_at").eq("event_id", eventId).order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -96,7 +98,7 @@ export function MatchmakingPanel() {
   });
   const savedMatches = useQuery({
     queryKey: ["admin-saved-matches", latestPlan.data?.id],
-    enabled: !!latestPlan.data?.id,
+    enabled: !attendanceOnly && !!latestPlan.data?.id,
     queryFn: async () => {
       const { data: matchRows, error: matchError } = await supabase.from("event_matches")
         .select("id,match_no,court,status").eq("plan_id", latestPlan.data!.id).order("match_no", { ascending: true });
@@ -125,15 +127,20 @@ export function MatchmakingPanel() {
   const generated = useMemo(() => buildMatches(checkedInPlayers, selectedEvent?.courts ?? [], seed), [checkedInPlayers, selectedEvent?.courts, seed]);
   const visiblePlayers = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("id-ID");
-    return (players.data ?? []).filter((player) => !term || [player.player_name, player.code, player.whatsapp, player.level].some((value) => value.toLocaleLowerCase("id-ID").includes(term)));
-  }, [players.data, search]);
+    return (players.data ?? []).filter((player) => {
+      const present = attendanceByBooking.get(player.id)?.status === "checked_in";
+      const matchesStatus = attendanceFilter === "all" || (attendanceFilter === "present" ? present : !present);
+      const matchesSearch = !term || [player.player_name, player.code, player.whatsapp, player.level].some((value) => (value ?? "").toLocaleLowerCase("id-ID").includes(term));
+      return matchesStatus && matchesSearch;
+    });
+  }, [players.data, search, attendanceFilter, attendanceByBooking]);
 
   const checkIn = useMutation({
     mutationFn: async (bookingId: string) => {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) throw userError ?? new Error("Sesi Admin tidak ditemukan.");
       const values = { status: "checked_in" as const, checked_in_at: new Date().toISOString(), checked_in_by: user.id };
-      // Never overwrite the first check-in when two admins scan the same ticket.
+      // Never overwrite the first check-in when two admins record the same player.
       const table = supabase.from("event_attendance");
       const write = attendanceByBooking.get(bookingId)?.status === "no_show"
         ? table.update(values).eq("event_id", eventId).eq("booking_id", bookingId).eq("status", "no_show")
@@ -180,13 +187,13 @@ export function MatchmakingPanel() {
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric label="Peserta terdaftar" value={players.data?.length} icon={<Users />} />
+        <Metric label="Pemain terkonfirmasi" value={players.data?.length} icon={<Users />} />
         <Metric label="Sudah check-in" value={checkedCount} icon={<UserCheck />} />
         <Metric label="Belum check-in" value={notCheckedCount} icon={<Clock3 />} />
-        <Metric label="Pertandingan siap" value={generated.matches.length} icon={<Swords />} />
+        {!attendanceOnly && <Metric label="Pertandingan siap" value={generated.matches.length} icon={<Swords />} />}
       </div>
       <div className="rounded-xl border border-teal-100 bg-teal-50/70 px-4 py-3">
-        <p className="text-sm font-bold text-[#142b4d]">Alur Presensi → Matchmaking</p>
+        <p className="text-sm font-bold text-[#142b4d]">{attendanceOnly ? "Absensi tanpa tiket" : "Alur Presensi → Matchmaking"}</p>
         <p className="mt-1 text-xs leading-relaxed text-slate-600">Hanya peserta dengan booking Terkonfirmasi yang dapat di-check-in. Hanya pemain yang sudah check-in yang dapat masuk ke susunan pertandingan. Jadwal tersimpan permanen dan dapat dibuka kembali.</p>
       </div>
       <Card className="rounded-2xl border-slate-200 bg-white shadow-sm">
@@ -194,7 +201,7 @@ export function MatchmakingPanel() {
           <CardTitle className="font-display text-lg text-[#142b4d]">Pilih jadwal mabar</CardTitle>
           <CardDescription>Pilih event yang sedang berjalan untuk mencatat kehadiran peserta.</CardDescription>
           <div className="flex flex-col gap-2 pt-2 sm:flex-row">
-            <select disabled={checkIn.isPending || undoCheckIn.isPending} aria-label="Pilih jadwal mabar" value={eventId} onChange={(event) => { checkIn.reset(); setEventId(event.target.value); setSeed(0); }} className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
+            <select disabled={checkIn.isPending || undoCheckIn.isPending} aria-label="Pilih jadwal mabar" value={eventId} onChange={(event) => { checkIn.reset(); setEventId(event.target.value); setSeed(0); setSearch(""); setAttendanceFilter("all"); }} className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
               <option value="">Pilih jadwal mabar...</option>
               {(events.data ?? []).map((event) => <option key={event.id} value={event.id}>{event.title} — {formatDate(event.starts_at)}</option>)}
             </select>
@@ -214,6 +221,7 @@ export function MatchmakingPanel() {
                 <div><h3 className="font-display text-base font-bold text-[#142b4d]">Presensi peserta</h3><p className="text-xs text-slate-500">Check-in dilakukan Admin saat pemain hadir di lokasi.</p></div>
                 <Badge variant="outline" className="border-teal-200 bg-teal-50 text-teal-800">{checkedCount} / {players.data?.length ?? 0} hadir</Badge>
               </div>
+              <div className="flex flex-wrap gap-2"><label className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-slate-200 px-3"><Search className="h-4 w-4 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Cari pemain" placeholder="Cari nama pemain..." className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none" /></label><select aria-label="Filter kehadiran" value={attendanceFilter} onChange={(event) => setAttendanceFilter(event.target.value as "all" | "present" | "absent")} className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm"><option value="all">Semua pemain</option><option value="present">Hadir</option><option value="absent">Belum hadir</option></select></div>
               {matchError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{matchError.message}</div>}
               <div className="overflow-x-auto rounded-xl border border-slate-100">
                 <table className="w-full min-w-[620px] text-left text-sm">
@@ -234,8 +242,9 @@ export function MatchmakingPanel() {
                     })}
                   </tbody>
                 </table>
-                {!visiblePlayers.length && <p className="p-6 text-center text-sm text-slate-500">Belum ada peserta terkonfirmasi untuk jadwal ini.</p>}
+                {!visiblePlayers.length && <p className="p-6 text-center text-sm text-slate-500">{players.data?.length ? "Tidak ada pemain yang sesuai pencarian." : "Belum ada pemain terkonfirmasi untuk jadwal ini."}</p>}
               </div>
+              {!attendanceOnly && <>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
                 <div><h3 className="font-display text-base font-bold text-[#142b4d]">Matchmaking & jadwal pertandingan</h3><p className="text-xs text-slate-500">Sumber pemain: {checkedCount} peserta yang sudah check-in.</p></div>
                 <div className="flex gap-2">
@@ -248,10 +257,11 @@ export function MatchmakingPanel() {
                   {generated.matches.map((match, index) => <MatchCard key={match.id} match={match} index={index} />)}
                 </div> : null}
               {generated.waiting.length > 0 && <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-4"><p className="text-sm font-bold text-[#142b4d]">Menunggu giliran ({generated.waiting.length})</p><div className="mt-2 flex flex-wrap gap-2">{generated.waiting.map((player) => <span key={player.id} className="rounded-lg border border-orange-100 bg-white px-3 py-2 text-xs text-slate-700">{player.player_name} · {player.level}</span>)}</div></div>}
+              </>}
             </>}
         </CardContent>
       </Card>
-      {latestPlan.data && (
+      {!attendanceOnly && latestPlan.data && (
         <Card className="rounded-2xl border-slate-200 bg-white shadow-sm">
           <CardHeader><CardTitle className="font-display text-lg text-[#142b4d]">Jadwal pertandingan tersimpan</CardTitle><CardDescription>{latestPlan.data.title} • {formatDate(latestPlan.data.created_at)}</CardDescription></CardHeader>
           <CardContent className="grid gap-3 xl:grid-cols-2">
