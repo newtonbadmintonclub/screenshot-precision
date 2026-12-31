@@ -379,6 +379,11 @@ type NewtonTables = {
 };
 
 type NewtonFunctions = {
+  admin_access_level: { Args: Record<string,never>; Returns: string };
+  admin_list_role_accounts: { Args: {_offset?:number}; Returns: unknown };
+  admin_lookup_role_account: { Args: {_email:string}; Returns: unknown };
+  admin_set_role_account: { Args: {_user_id:string;_grant_admin:boolean;_reason:string}; Returns: string };
+  admin_list_role_audit: { Args: Record<string,never>; Returns: unknown };
   admin_create_bridge_device: {Args: Record<string,never>;Returns: unknown};
   admin_list_bridge_devices: {Args: Record<string,never>;Returns: unknown};
   admin_revoke_bridge_device: {Args: {_device_id:string};Returns: boolean};

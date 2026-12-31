@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -36,6 +36,8 @@ import { supabase } from "@/lib/newton-client";
 import { MembershipPanel } from "@/components/admin/MembershipPanel";
 import { SchedulePanel } from "@/components/admin/SchedulePanel";
 import { BookingPanel } from "@/components/admin/BookingPanel";
+import { AdminRolesPanel, adminRoleEnvironmentAllowed } from "@/components/admin/AdminRolesPanel";
+import { newtonDbConfig } from "@/lib/newton-db";
 import { PaymentCenter } from "@/components/admin/PaymentCenter";
 import { FinancePanel } from "@/components/admin/FinancePanel";
 import { InventoryPanel } from "@/components/admin/InventoryPanel";
@@ -81,6 +83,7 @@ const ADMIN_MENU = [
   { id: "inventory", label: "Inventaris", icon: Boxes, description: "Perlengkapan dan stok operasional klub" },
   { id: "social-media", label: "Social Media", icon: Share2, description: "Kelola konten Instagram dan TikTok" },
   { id: "store", label: "Club Store", icon: ShoppingBag, description: "Produk, stok, dan pesanan toko" },
+  { id: "roles", label: "Manajemen Admin & Role", icon: ShieldCheck, description: "Pengelolaan hak Admin oleh SuperAdmin" },
 ] as const;
 
 type AdminSection = (typeof ADMIN_MENU)[number]["id"];
@@ -91,6 +94,8 @@ function useAdminAccess() {
     queryKey: ["admin-access", user?.id],
     enabled: !!user,
     retry: false,
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("user_roles")
@@ -149,9 +154,28 @@ function AdminDashboardPage() {
   const { user, loading } = useAuth();
   const [activeSection, setActiveSection] = useState<AdminSection>("overview");
   const access = useAdminAccess();
-  const isAdmin = access.data === true;
+  const isAdmin = access.data === true && !access.isError;
+  const [roleAccessEnabled, setRoleAccessEnabled] = useState(false);
+  useEffect(() => {
+    try { setRoleAccessEnabled(adminRoleEnvironmentAllowed(newtonDbConfig(), window.location.hostname)); }
+    catch { setRoleAccessEnabled(false); }
+  }, []);
+  const accessLevel = useQuery({
+    queryKey: ["admin-access-level", user?.id],
+    enabled: !!user && isAdmin && roleAccessEnabled,
+    retry: false,
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
+    queryFn: async () => {
+      const {data,error} = await supabase.rpc("admin_access_level");
+      if(error) throw error;
+      return data;
+    },
+  });
+  const isSuperAdmin = roleAccessEnabled && isAdmin && !accessLevel.isError && accessLevel.data === "superadmin";
   const overview = useAdminOverview(isAdmin);
-  const activeMenu = ADMIN_MENU.find((item) => item.id === activeSection) ?? ADMIN_MENU[0];
+  const visibleMenu = ADMIN_MENU.filter(item => item.id !== "roles" || isSuperAdmin);
+  const activeMenu = visibleMenu.find((item) => item.id === activeSection) ?? ADMIN_MENU[0];
   const displayName = user?.email?.split("@")[0]?.replace(/[._-]/g, " ") ?? "Admin";
 
   if (loading || access.isLoading) {
@@ -186,7 +210,7 @@ function AdminDashboardPage() {
         <aside className="hidden w-[238px] shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-5 lg:flex">
           <div className="px-2 pb-7"><Logo className="gap-3" /></div>
           <nav className="flex-1 space-y-1" aria-label="Menu Dashboard Admin">
-            {ADMIN_MENU.map(({ id, label, icon: Icon }) => {
+            {visibleMenu.map(({ id, label, icon: Icon }) => {
               const active = activeSection === id;
               return (
                 <button
@@ -216,7 +240,7 @@ function AdminDashboardPage() {
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e2edf0] text-xs font-extrabold uppercase text-[#142b4d]">{displayName.slice(0, 2)}</span>
             <span className="min-w-0">
               <span className="block truncate text-xs font-bold capitalize text-slate-800">{displayName}</span>
-              <span className="block text-[10px] text-slate-500">Admin Operasional</span>
+              <span className="block text-[10px] text-slate-500">{isSuperAdmin ? "SuperAdmin" : "Admin Operasional"}</span>
             </span>
           </div>
         </aside>
@@ -242,7 +266,7 @@ function AdminDashboardPage() {
           </header>
 
           <div className="mb-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
-            {ADMIN_MENU.map(({ id, label, icon: Icon }) => (
+            {visibleMenu.map(({ id, label, icon: Icon }) => (
               <button key={id} type="button" onClick={() => (id === "ai-sync" ? void navigate({ to: "/admin/ai-sync" }) : id === "social-media" ? void navigate({ to: "/admin/social-media" }) : setActiveSection(id))} className={`flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${activeSection === id ? "bg-[#142b4d] text-white" : "border border-slate-200 bg-white text-slate-600"}`}>
                 <Icon className="h-4 w-4" />{label}
               </button>
@@ -269,6 +293,8 @@ function AdminDashboardPage() {
             <InventoryPanel />
           ) : activeSection === "store" ? (
             <StorePanel />
+          ) : activeSection === "roles" ? (
+            isSuperAdmin && user ? <AdminRolesPanel key={user.id} actorId={user.id} /> : <AccessMessage title="Akses SuperAdmin diperlukan" message="Menu ini hanya tersedia untuk pemilik klub yang terverifikasi." />
           ) : activeSection === "overview" ? (
             <OverviewPanel
               cards={cards}
@@ -394,6 +420,7 @@ function SectionPlaceholder({ section, title, description, onBack }: { section: 
     finance: "Pantau pembayaran, pemasukan, pengeluaran, dan laporan keuangan klub.",
     inventory: "Catat perlengkapan klub, jumlah stok, kondisi, dan pergerakan inventaris.",
     store: "Kelola katalog produk, stok toko, pesanan, dan penjualan Club Store.",
+    roles: "Kelola akses Admin melalui SuperAdmin.",
     "ai-sync": "Sinkronisasi pesan omnichannel dengan bantuan AI.",
     "social-media": "Kelola konten Instagram dan TikTok dari satu tempat.",
   };
