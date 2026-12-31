@@ -15,7 +15,7 @@ function setup(){
     if(name==="admin_list_role_accounts")return{data:{count:1,items:[{id:mock.owner,email:"owner@example.test",confirmed:true,role:"superadmin"}]},error:null};
     if(name==="admin_list_role_audit")return mock.failAudit?{data:null,error:{message:"blocked"}}:{data:[],error:null};
     if(name==="admin_lookup_role_account")return{data:{id:mock.player,email:"player@example.test",confirmed:true,role:"player"},error:null};
-    if(name==="admin_set_role_account")return{data:"changed",error:null};
+    if(name==="admin_set_role_account"||name==="admin_set_scoped_role")return{data:"changed",error:null};
     throw new Error("unexpected RPC "+name+String(args));
   });
   const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
@@ -37,6 +37,7 @@ describe("Admin role management",()=>{
     fireEvent.change(screen.getByLabelText("Email akun"),{target:{value:"player@example.test"}});
     fireEvent.click(screen.getByRole("button",{name:"Cari akun"}));
     fireEvent.click(await screen.findByRole("button",{name:"Berikan akses Admin"}));
+    fireEvent.change(screen.getByLabelText("Role tujuan"),{target:{value:"admin"}});
     const submit=screen.getByRole("button",{name:"Konfirmasi pemberian akses"});
     expect(submit).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Alasan perubahan"),{target:{value:"Tugas operasional uji"}});
@@ -46,6 +47,20 @@ describe("Admin role management",()=>{
     fireEvent.click(submit);
     expect(await screen.findByText(/Hak akses berhasil diperbarui/)).toBeVisible();
     expect(mock.rpc).toHaveBeenCalledWith("admin_set_role_account",{_user_id:mock.player,_grant_admin:true,_reason:"Tugas operasional uji"});
+  });
+  it("defaults to the least privileged finance role and uses the scoped RPC",async()=>{
+    setup();
+    await screen.findByText("Akun dilindungi");
+    fireEvent.change(screen.getByLabelText("Email akun"),{target:{value:"player@example.test"}});
+    fireEvent.click(screen.getByRole("button",{name:"Cari akun"}));
+    fireEvent.click(await screen.findByRole("button",{name:"Berikan akses Admin"}));
+    expect(screen.getByLabelText("Role tujuan")).toHaveValue("finance");
+    fireEvent.change(screen.getByLabelText("Alasan perubahan"),{target:{value:"Tugas keuangan uji"}});
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button",{name:"Konfirmasi pemberian akses"}));
+    expect(await screen.findByText(/Hak akses berhasil diperbarui/)).toBeVisible();
+    expect(mock.rpc).toHaveBeenCalledWith("admin_set_scoped_role",{_user_id:mock.player,_scope:"finance",_reason:"Tugas keuangan uji"});
+    expect(mock.rpc.mock.calls.some(([name])=>name==="admin_set_role_account")).toBe(false);
   });
   it("blocks role changes if role audit cannot be read",async()=>{
     mock.failAudit=true;setup();

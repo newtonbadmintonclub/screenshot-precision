@@ -47,7 +47,7 @@ function buildMatches(players: Player[], courts: string[], seed: number) {
   return { matches, waiting: randomized.slice(matches.length * 4) };
 }
 
-export function MatchmakingPanel({ mode = "matchmaking" }: { mode?: "matchmaking" | "attendance" }) {
+export function MatchmakingPanel({ mode = "matchmaking", scoped=false }: { mode?: "matchmaking" | "attendance"; scoped?:boolean }) {
   const attendanceOnly = mode === "attendance";
   const queryClient = useQueryClient();
   const [eventId, setEventId] = useState("");
@@ -67,6 +67,7 @@ export function MatchmakingPanel({ mode = "matchmaking" }: { mode?: "matchmaking
     queryKey: ["admin-matchmaking-players", eventId],
     enabled: !!eventId,
     queryFn: async () => {
+      if(scoped){const {data,error}=await supabase.rpc("admin_scoped_mabar_roster",{_event_id:eventId});if(error)throw error;return (data as (Player&{status:string})[]).filter(p=>p.status==="confirmed").map(p=>({...p,whatsapp:""}));}
       const { data, error } = await supabase.from("bookings")
         .select("id,code,player_name,whatsapp,level,created_at")
         .eq("event_id", eventId).eq("status", "confirmed").order("created_at", { ascending: true });
@@ -109,7 +110,7 @@ export function MatchmakingPanel({ mode = "matchmaking" }: { mode?: "matchmaking
         .select("match_id,team,position,booking_id").in("match_id", ids);
       if (assignmentError) throw assignmentError;
       const bookingIds = [...new Set((assignments ?? []).map((item) => item.booking_id))];
-      const { data: bookingRows, error: bookingError } = await supabase.from("bookings")
+      const { data: bookingRows, error: bookingError } = scoped ? await supabase.rpc("admin_scoped_mabar_roster",{_event_id:eventId}) : await supabase.from("bookings")
         .select("id,code,player_name,whatsapp,level,created_at").in("id", bookingIds);
       if (bookingError) throw bookingError;
       const bookingById = new Map(((bookingRows ?? []) as Player[]).map((booking) => [booking.id, booking]));
@@ -137,6 +138,7 @@ export function MatchmakingPanel({ mode = "matchmaking" }: { mode?: "matchmaking
 
   const checkIn = useMutation({
     mutationFn: async (bookingId: string) => {
+      if(scoped){const {error}=await supabase.rpc("admin_scoped_mabar_attendance",{_booking_id:bookingId,_present:true});if(error)throw error;return;}
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) throw userError ?? new Error("Sesi Admin tidak ditemukan.");
       const values = { status: "checked_in" as const, checked_in_at: new Date().toISOString(), checked_in_by: user.id };
@@ -154,6 +156,7 @@ export function MatchmakingPanel({ mode = "matchmaking" }: { mode?: "matchmaking
   });
   const undoCheckIn = useMutation({
     mutationFn: async (bookingId: string) => {
+      if(scoped){const {error}=await supabase.rpc("admin_scoped_mabar_attendance",{_booking_id:bookingId,_present:false});if(error)throw error;return;}
       const { error } = await supabase.from("event_attendance").delete().eq("event_id", eventId).eq("booking_id", bookingId);
       if (error) throw error;
     },
@@ -169,7 +172,7 @@ export function MatchmakingPanel({ mode = "matchmaking" }: { mode?: "matchmaking
         team_a: match.teamA.map((player) => player.id),
         team_b: match.teamB.map((player) => player.id),
       }));
-      const { data, error } = await supabase.rpc("admin_save_event_match_plan", {
+      const { data, error } = await supabase.rpc(scoped?"admin_scoped_mabar_match_plan":"admin_save_event_match_plan", {
         _event_id: eventId, _matches: payload, _title: `Susunan Pertandingan • ${selectedEvent?.title ?? "Mabar"}`,
       });
       if (error) throw error;
@@ -231,7 +234,7 @@ export function MatchmakingPanel({ mode = "matchmaking" }: { mode?: "matchmaking
                       const record = attendanceByBooking.get(player.id);
                       const isChecked = record?.status === "checked_in";
                       return <tr key={player.id}>
-                        <td className="px-4 py-3"><p className="font-semibold text-[#142b4d]">{player.player_name}</p><p className="text-[11px] text-slate-400">{player.whatsapp}</p></td>
+                        <td className="px-4 py-3"><p className="font-semibold text-[#142b4d]">{player.player_name}</p>{!scoped&&<p className="text-[11px] text-slate-400">{player.whatsapp}</p>}</td>
                         <td className="px-4 py-3"><LevelBadge level={player.level} /></td>
                         <td className="px-4 py-3 text-xs text-slate-600">{player.code}</td>
                         <td className="px-4 py-3">{isChecked ? <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100"><CheckCircle2 className="mr-1 h-3 w-3" />Hadir</Badge> : <Badge variant="outline" className="text-slate-500">Belum hadir</Badge>}</td>

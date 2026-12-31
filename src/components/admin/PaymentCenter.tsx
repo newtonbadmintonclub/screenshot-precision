@@ -31,7 +31,7 @@ export function paymentCenterAllowed(config: {environment:string;url:string}, ho
   return ["staging","development"].includes(config.environment) && config.url === "https://omezqvllcreewpcguftp.supabase.co";
 }
 
-export function PaymentCenter() {
+export function PaymentCenter({canManageDevices=true}:{canManageDevices?:boolean}={}) {
   const [environment,setEnvironment] = useState<"checking"|"blocked"|"staging"|"production">("checking");
   useEffect(() => {
     try {
@@ -41,10 +41,10 @@ export function PaymentCenter() {
   },[]);
   if(environment === "checking") return <p role="status" className="rounded-xl bg-white p-4 text-sm text-slate-600">Memeriksa lingkungan Payment Center…</p>;
   if(environment === "blocked") return <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Payment Center hanya tersedia di domain resmi Newton BC atau database staging yang terisolasi. Tidak ada transaksi yang diproses dari preview ini.</div>;
-  return <PaymentWorkspace staging={environment === "staging"}/>;
+  return <PaymentWorkspace canManageDevices={canManageDevices} staging={environment === "staging"}/>;
 }
 
-function PaymentWorkspace({staging}:{staging:boolean}) {
+function PaymentWorkspace({staging,canManageDevices}:{staging:boolean;canManageDevices:boolean}) {
   const [tab,setTab] = useState<Tab>("bridge");
   const [target,setTarget] = useState<PaymentBookingTarget>();
   const summary = useQuery({
@@ -72,7 +72,7 @@ function PaymentWorkspace({staging}:{staging:boolean}) {
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(({title,icon:Icon},index)=><Card key={title} className="rounded-2xl border-slate-200 shadow-sm"><CardContent className="flex justify-between p-4"><div><p className="text-xs font-semibold text-slate-600">{title}</p><p className="mt-1 text-2xl font-bold text-[#0F2544]">{summary.isError?"—":summary.data?.[index]?.toLocaleString("id-ID")??"—"}</p></div><span className="grid h-9 w-9 place-items-center rounded-lg bg-teal-50 text-teal-700"><Icon className="h-5 w-5"/></span></CardContent></Card>)}</div>
     {summary.isError&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">Ringkasan belum berhasil dimuat. <button type="button" className="underline" onClick={()=>void summary.refetch()}>Coba lagi</button></p>}
     <nav aria-label="Bagian Payment Center" className="flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2">{TABS.map(({id,label,icon:Icon})=><button type="button" key={id} aria-current={tab===id?"page":undefined} onClick={()=>navigate(id)} className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${tab===id?"bg-[#0F2544] text-white":"text-slate-700 hover:bg-slate-100"}`}><Icon className="h-4 w-4"/>{label}</button>)}</nav>
-    {tab==="bridge"&&<GoPayNoticeMatch onSelectCode={code=>navigate("verification",{kind:"code",value:code})}/>}
+    {tab==="bridge"&&<GoPayNoticeMatch canManageDevices={canManageDevices} onSelectCode={code=>navigate("verification",{kind:"code",value:code})}/>}
     {tab==="verification"&&<BookingPanel key={"verification-"+(target?.value??"all")} scope="verification" {...(target?{initialTarget:target}:{})}/>}
     {tab==="reconciliation"&&<>
       <PaymentLedger kind="exceptions" onOpen={id=>navigate("reconciliation",{kind:"id",value:id})}/>

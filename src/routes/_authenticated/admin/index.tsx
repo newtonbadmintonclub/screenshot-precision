@@ -38,6 +38,7 @@ import { SchedulePanel } from "@/components/admin/SchedulePanel";
 import { BookingPanel } from "@/components/admin/BookingPanel";
 import { AdminRolesPanel, adminRoleEnvironmentAllowed } from "@/components/admin/AdminRolesPanel";
 import { newtonDbConfig } from "@/lib/newton-db";
+import { ScopedAdminHub, isScopedRole } from "@/components/admin/ScopedAdminHub";
 import { PaymentCenter } from "@/components/admin/PaymentCenter";
 import { FinancePanel } from "@/components/admin/FinancePanel";
 import { InventoryPanel } from "@/components/admin/InventoryPanel";
@@ -162,7 +163,7 @@ function AdminDashboardPage() {
   }, []);
   const accessLevel = useQuery({
     queryKey: ["admin-access-level", user?.id],
-    enabled: !!user && isAdmin && roleAccessEnabled,
+    enabled: !!user && roleAccessEnabled,
     retry: false,
     refetchInterval: 15000,
     refetchOnWindowFocus: true,
@@ -173,12 +174,13 @@ function AdminDashboardPage() {
     },
   });
   const isSuperAdmin = roleAccessEnabled && isAdmin && !accessLevel.isError && accessLevel.data === "superadmin";
-  const overview = useAdminOverview(isAdmin);
+  const scopedRole = roleAccessEnabled && !accessLevel.isError && isScopedRole(accessLevel.data) ? accessLevel.data : null;
+  const overview = useAdminOverview(isAdmin && !scopedRole);
   const visibleMenu = ADMIN_MENU.filter(item => item.id !== "roles" || isSuperAdmin);
   const activeMenu = visibleMenu.find((item) => item.id === activeSection) ?? ADMIN_MENU[0];
   const displayName = user?.email?.split("@")[0]?.replace(/[._-]/g, " ") ?? "Admin";
 
-  if (loading || access.isLoading) {
+  if (loading || access.isLoading || (!!user && !isAdmin && roleAccessEnabled && accessLevel.isLoading)) {
     return <div className="mx-auto max-w-6xl px-4 py-12"><div className="h-8 w-56 animate-pulse rounded bg-muted" /><div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl bg-muted" />)}</div></div>;
   }
 
@@ -188,6 +190,7 @@ function AdminDashboardPage() {
   if (access.isError) {
     return <AccessMessage title="Akses belum dapat diverifikasi" message={access.error.message} />;
   }
+  if (scopedRole) return <ScopedAdminHub key={user.id+scopedRole} role={scopedRole} />;
   if (!isAdmin) {
     return <AccessMessage title="Akses terbatas" message="Akun ini belum memiliki role Admin. Hubungi pemilik klub untuk pengaturan akses." />;
   }

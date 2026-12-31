@@ -379,6 +379,14 @@ type NewtonTables = {
 };
 
 type NewtonFunctions = {
+  admin_set_scoped_role: { Args: {_user_id:string;_scope:string;_reason:string}; Returns: string };
+  admin_scoped_mabar_roster: { Args: {_event_id:string}; Returns: unknown };
+  admin_scoped_mabar_schedule: { Args: {_event_id:string|null;_payload:Record<string,unknown>}; Returns: string };
+  admin_scoped_mabar_attendance: { Args: {_booking_id:string;_present:boolean}; Returns: string };
+  admin_scoped_mabar_match_plan: { Args: {_event_id:string;_matches:Array<{court:string;team_a:string[];team_b:string[]}>;_title:string}; Returns: string };
+  admin_scoped_member_list: { Args: {_search:string;_offset:number}; Returns: unknown };
+  admin_scoped_member_update: { Args: {_user_id:string;_name:string;_whatsapp:string;_level:string}; Returns: string };
+  admin_scoped_finance_summary: { Args: {_from:string;_to:string}; Returns: unknown };
   admin_access_level: { Args: Record<string,never>; Returns: string };
   admin_list_role_accounts: { Args: {_offset?:number}; Returns: unknown };
   admin_lookup_role_account: { Args: {_email:string}; Returns: unknown };

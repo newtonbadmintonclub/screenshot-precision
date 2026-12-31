@@ -13,6 +13,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth, useProfile, useUnreadCount } from "@/hooks/use-auth";
+import { newtonDbConfig } from "@/lib/newton-db";
+import { adminRoleEnvironmentAllowed } from "@/components/admin/AdminRolesPanel";
 import { supabase } from "@/lib/newton-client";
 
 const NAV = [
@@ -32,13 +34,18 @@ export function SiteHeader() {
   const { data: hasAdminAccess = false } = useQuery({
     queryKey: ["current-role", user?.id],
     enabled: !!user,
+    refetchInterval: 15000,
+    retry: false,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("user_roles")
         .select("role")
         .eq("user_id", user!.id);
       if (error) throw error;
-      return (data ?? []).some(({ role }) => role === "admin");
+      if ((data ?? []).some(({ role }) => role === "admin")) return true;
+      if (typeof window === "undefined" || !adminRoleEnvironmentAllowed(newtonDbConfig(),window.location.hostname)) return false;
+      const access=await supabase.rpc("admin_access_level");
+      return !access.error && ["finance","mabar","membership"].includes(access.data ?? "");
     },
   });
 
