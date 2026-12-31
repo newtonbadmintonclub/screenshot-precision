@@ -42,8 +42,8 @@ function ResetPasswordPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (password.length < 8) {
-      toast.error("Password minimal 8 karakter");
+    if (password.length < 12) {
+      toast.error("Kata sandi minimal 12 karakter");
       return;
     }
     if (password !== confirm) {
@@ -72,11 +72,11 @@ function ResetPasswordPage() {
           <form onSubmit={submit} className="mt-5 space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="new-pass">Password baru</Label>
-              <Input id="new-pass" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} />
+              <Input id="new-pass" type="password" autoComplete="new-password" minLength={12} required value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="confirm-pass">Ulangi password</Label>
-              <Input id="confirm-pass" type="password" autoComplete="new-password" minLength={8} required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+              <Input id="confirm-pass" type="password" autoComplete="new-password" minLength={12} required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </div>
             <Button type="submit" variant="cta" size="lg" className="w-full" disabled={busy}>
               {busy && <Loader2 className="animate-spin" />} Simpan Password
