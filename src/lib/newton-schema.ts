@@ -379,6 +379,8 @@ type NewtonTables = {
 };
 
 type NewtonFunctions = {
+  cancel_event: { Args: {_event_id:string;_reason:string}; Returns: unknown };
+  manage_event_lifecycle: { Args: {_event_id:string;_action:string;_reason?:string}; Returns: unknown };
   admin_set_scoped_role: { Args: {_user_id:string;_scope:string;_reason:string}; Returns: string };
   admin_scoped_mabar_roster: { Args: {_event_id:string}; Returns: unknown };
   admin_scoped_mabar_schedule: { Args: {_event_id:string|null;_payload:Record<string,unknown>}; Returns: string };
