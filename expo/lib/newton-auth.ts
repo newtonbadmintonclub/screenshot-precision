@@ -99,7 +99,7 @@ function plain(message: string | undefined) {
   if (text.includes("invalid login")) return "Email atau kata sandi salah.";
   if (text.includes("already registered")) return "Email ini sudah terdaftar. Coba masuk.";
   if (text.includes("not confirmed")) return "Email belum dikonfirmasi. Cek kotak masuk kamu.";
-  if (text.includes("password")) return "Kata sandi minimal 6 karakter.";
+  if (text.includes("password")) return "Kata sandi tidak memenuhi ketentuan keamanan.";
   if (text.includes("network") || text.includes("fetch")) return "Tidak ada koneksi. Coba lagi.";
   return "Belum berhasil. Coba lagi sebentar lagi.";
 }
@@ -116,6 +116,7 @@ export async function signUp(
   password: string,
   fullName: string,
 ): Promise<{ error: string | null; needsConfirmation: boolean }> {
+  if (password.length < 12) return { error: "Kata sandi minimal 12 karakter.", needsConfirmation: false };
   if (!auth)
     return { error: "Konfigurasi autentikasi Newton BC belum siap.", needsConfirmation: false };
   const { data, error } = await auth.signUp({

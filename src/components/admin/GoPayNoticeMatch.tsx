@@ -23,7 +23,7 @@ const messages: Record<Result["state"], string> = {
   reference_already_recorded: "Referensi sudah tercatat di ledger. Jangan verifikasi ulang.",
 };
 
-export function GoPayNoticeMatch({ onSelectCode }: { onSelectCode: (code: string) => void }) {
+export function GoPayNoticeMatch({ onSelectCode,canManageDevices=true }: { onSelectCode: (code: string) => void;canManageDevices?:boolean }) {
   const [amount, setAmount] = useState("");
   const [time, setTime] = useState(() => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 16));
   const [reference, setReference] = useState("");
@@ -63,7 +63,7 @@ export function GoPayNoticeMatch({ onSelectCode }: { onSelectCode: (code: string
         <p className="text-sm text-slate-600">Cari kandidat booking dari nominal dan waktu notifikasi. Notifikasi bukan bukti pembayaran; cocokkan referensi transaksi secara manual di riwayat GoPay Merchant.</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <GoPayBridgeAdmin disabled={busy} onPick={(gross,at)=>{setAmount(String(gross));setTime(new Date(Date.parse(at)+7*3600000).toISOString().slice(0,16));setReference("");clear();}} />
+        <GoPayBridgeAdmin canManageDevices={canManageDevices} disabled={busy} onPick={(gross,at)=>{setAmount(String(gross));setTime(new Date(Date.parse(at)+7*3600000).toISOString().slice(0,16));setReference("");clear();}} />
         <form onSubmit={find} className="grid items-end gap-3 md:grid-cols-[1fr_1fr_1fr_auto]">
           <label className="space-y-1 text-sm font-medium text-slate-700">Nominal bruto (Rp)
             <input required inputMode="numeric" pattern="[0-9]+" maxLength={10} value={amount} disabled={busy} onChange={e => { setAmount(e.target.value); clear(); }} className="block h-10 w-full rounded-lg border border-slate-200 px-3" placeholder="20000"/>

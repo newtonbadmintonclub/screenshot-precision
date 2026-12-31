@@ -43,7 +43,8 @@ export default function MasukScreen() {
 
   async function submit() {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setMessage({ text: "Tulis alamat email yang benar.", error: true });
-    if (password.length < 6) return setMessage({ text: "Kata sandi minimal 6 karakter.", error: true });
+    if (!password) return setMessage({ text: "Tulis kata sandi kamu.", error: true });
+    if (mode === "daftar" && password.length < 12) return setMessage({ text: "Kata sandi minimal 12 karakter.", error: true });
     if (mode === "daftar" && name.trim().length < 2) return setMessage({ text: "Tulis nama kamu.", error: true });
     setBusy(true);
     setMessage(null);
@@ -104,7 +105,7 @@ export default function MasukScreen() {
         />
         <Input
           accessibilityLabel="Kata sandi"
-          placeholder="Kata sandi"
+          placeholder={mode === "daftar" ? "Kata sandi (min. 12 karakter)" : "Kata sandi"}
           value={password}
           onChangeText={setPassword}
           secureTextEntry

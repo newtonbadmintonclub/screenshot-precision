@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { AdminEnvironmentGate } from "@/components/admin/AdminEnvironmentGate";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -10,6 +11,7 @@ import {
   ChevronRight,
   ClipboardList,
   Clock3,
+  CreditCard,
   LayoutDashboard,
   ListChecks,
   Plus,
@@ -22,6 +24,7 @@ import {
   Swords,
   Ticket,
   Users,
+  UserCheck,
   Wallet,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +37,10 @@ import { supabase } from "@/lib/newton-client";
 import { MembershipPanel } from "@/components/admin/MembershipPanel";
 import { SchedulePanel } from "@/components/admin/SchedulePanel";
 import { BookingPanel } from "@/components/admin/BookingPanel";
+import { AdminRolesPanel, adminRoleEnvironmentAllowed } from "@/components/admin/AdminRolesPanel";
+import { newtonDbConfig } from "@/lib/newton-db";
+import { ScopedAdminHub, isScopedRole } from "@/components/admin/ScopedAdminHub";
+import { PaymentCenter } from "@/components/admin/PaymentCenter";
 import { FinancePanel } from "@/components/admin/FinancePanel";
 import { InventoryPanel } from "@/components/admin/InventoryPanel";
 import { WaitingListPanel } from "@/components/admin/WaitingListPanel";
@@ -52,7 +59,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: AdminDashboardPage,
+  component: () => <AdminEnvironmentGate><AdminDashboardPage/></AdminEnvironmentGate>,
 });
 
 type RecentBooking = {
@@ -71,11 +78,14 @@ const ADMIN_MENU = [
   { id: "events", label: "Jadwal Mabar", icon: CalendarDays, description: "Kelola sesi dan jadwal bermain" },
   { id: "bookings", label: "Booking", icon: Ticket, description: "Pendaftaran dan transaksi booking" },
   { id: "waiting-list", label: "Waiting List", icon: ListChecks, description: "Antrean peserta pada sesi penuh" },
+  { id: "attendance", label: "Absensi", icon: UserCheck, description: "Catat kehadiran pemain terkonfirmasi tanpa tiket" },
   { id: "matchmaking", label: "Matchmaking", icon: Swords, description: "Pencocokan pemain dan level permainan" },
+  { id: "payments", label: "Payment Center", icon: CreditCard, description: "QRIS, verifikasi transaksi, rekonsiliasi, refund, dan riwayat pembayaran" },
   { id: "finance", label: "Keuangan", icon: Wallet, description: "Pembayaran, pemasukan, dan rekap" },
   { id: "inventory", label: "Inventaris", icon: Boxes, description: "Perlengkapan dan stok operasional klub" },
   { id: "social-media", label: "Social Media", icon: Share2, description: "Kelola konten Instagram dan TikTok" },
   { id: "store", label: "Club Store", icon: ShoppingBag, description: "Produk, stok, dan pesanan toko" },
+  { id: "roles", label: "Manajemen Admin & Role", icon: ShieldCheck, description: "Pengelolaan hak Admin oleh SuperAdmin" },
 ] as const;
 
 type AdminSection = (typeof ADMIN_MENU)[number]["id"];
@@ -86,6 +96,8 @@ function useAdminAccess() {
     queryKey: ["admin-access", user?.id],
     enabled: !!user,
     retry: false,
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("user_roles")
@@ -144,12 +156,32 @@ function AdminDashboardPage() {
   const { user, loading } = useAuth();
   const [activeSection, setActiveSection] = useState<AdminSection>("overview");
   const access = useAdminAccess();
-  const isAdmin = access.data === true;
-  const overview = useAdminOverview(isAdmin);
-  const activeMenu = ADMIN_MENU.find((item) => item.id === activeSection) ?? ADMIN_MENU[0];
+  const isAdmin = access.data === true && !access.isError;
+  const [roleAccessEnabled, setRoleAccessEnabled] = useState(false);
+  useEffect(() => {
+    try { setRoleAccessEnabled(adminRoleEnvironmentAllowed(newtonDbConfig(), window.location.hostname)); }
+    catch { setRoleAccessEnabled(false); }
+  }, []);
+  const accessLevel = useQuery({
+    queryKey: ["admin-access-level", user?.id],
+    enabled: !!user && roleAccessEnabled,
+    retry: false,
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
+    queryFn: async () => {
+      const {data,error} = await supabase.rpc("admin_access_level");
+      if(error) throw error;
+      return data;
+    },
+  });
+  const isSuperAdmin = roleAccessEnabled && isAdmin && !accessLevel.isError && accessLevel.data === "superadmin";
+  const scopedRole = roleAccessEnabled && !accessLevel.isError && isScopedRole(accessLevel.data) ? accessLevel.data : null;
+  const overview = useAdminOverview(isAdmin && !scopedRole);
+  const visibleMenu = ADMIN_MENU.filter(item => item.id !== "roles" || isSuperAdmin);
+  const activeMenu = visibleMenu.find((item) => item.id === activeSection) ?? ADMIN_MENU[0];
   const displayName = user?.email?.split("@")[0]?.replace(/[._-]/g, " ") ?? "Admin";
 
-  if (loading || access.isLoading) {
+  if (loading || access.isLoading || (!!user && !isAdmin && roleAccessEnabled && accessLevel.isLoading)) {
     return <div className="mx-auto max-w-6xl px-4 py-12"><div className="h-8 w-56 animate-pulse rounded bg-muted" /><div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl bg-muted" />)}</div></div>;
   }
 
@@ -159,6 +191,7 @@ function AdminDashboardPage() {
   if (access.isError) {
     return <AccessMessage title="Akses belum dapat diverifikasi" message={access.error.message} />;
   }
+  if (scopedRole) return <ScopedAdminHub key={user.id+scopedRole} role={scopedRole} />;
   if (!isAdmin) {
     return <AccessMessage title="Akses terbatas" message="Akun ini belum memiliki role Admin. Hubungi pemilik klub untuk pengaturan akses." />;
   }
@@ -181,7 +214,7 @@ function AdminDashboardPage() {
         <aside className="hidden w-[238px] shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-5 lg:flex">
           <div className="px-2 pb-7"><Logo className="gap-3" /></div>
           <nav className="flex-1 space-y-1" aria-label="Menu Dashboard Admin">
-            {ADMIN_MENU.map(({ id, label, icon: Icon }) => {
+            {visibleMenu.map(({ id, label, icon: Icon }) => {
               const active = activeSection === id;
               return (
                 <button
@@ -211,7 +244,7 @@ function AdminDashboardPage() {
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e2edf0] text-xs font-extrabold uppercase text-[#142b4d]">{displayName.slice(0, 2)}</span>
             <span className="min-w-0">
               <span className="block truncate text-xs font-bold capitalize text-slate-800">{displayName}</span>
-              <span className="block text-[10px] text-slate-500">Admin Operasional</span>
+              <span className="block text-[10px] text-slate-500">{isSuperAdmin ? "SuperAdmin" : "Admin Operasional"}</span>
             </span>
           </div>
         </aside>
@@ -237,7 +270,7 @@ function AdminDashboardPage() {
           </header>
 
           <div className="mb-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
-            {ADMIN_MENU.map(({ id, label, icon: Icon }) => (
+            {visibleMenu.map(({ id, label, icon: Icon }) => (
               <button key={id} type="button" onClick={() => (id === "ai-sync" ? void navigate({ to: "/admin/ai-sync" }) : id === "social-media" ? void navigate({ to: "/admin/social-media" }) : setActiveSection(id))} className={`flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${activeSection === id ? "bg-[#142b4d] text-white" : "border border-slate-200 bg-white text-slate-600"}`}>
                 <Icon className="h-4 w-4" />{label}
               </button>
@@ -249,17 +282,23 @@ function AdminDashboardPage() {
           ) : activeSection === "events" ? (
             <SchedulePanel />
           ) : activeSection === "bookings" ? (
-            <BookingPanel />
+            <BookingPanel onOpenPayments={() => setActiveSection("payments")} />
           ) : activeSection === "waiting-list" ? (
             <WaitingListPanel />
+          ) : activeSection === "attendance" ? (
+            <MatchmakingPanel key="attendance" mode="attendance" />
           ) : activeSection === "matchmaking" ? (
-            <MatchmakingPanel />
+            <MatchmakingPanel key="matchmaking" />
+          ) : activeSection === "payments" ? (
+            <PaymentCenter />
           ) : activeSection === "finance" ? (
             <FinancePanel />
           ) : activeSection === "inventory" ? (
             <InventoryPanel />
           ) : activeSection === "store" ? (
             <StorePanel />
+          ) : activeSection === "roles" ? (
+            isSuperAdmin && user ? <AdminRolesPanel key={user.id} actorId={user.id} /> : <AccessMessage title="Akses SuperAdmin diperlukan" message="Menu ini hanya tersedia untuk pemilik klub yang terverifikasi." />
           ) : activeSection === "overview" ? (
             <OverviewPanel
               cards={cards}
@@ -379,10 +418,13 @@ function SectionPlaceholder({ section, title, description, onBack }: { section: 
     events: "Kelola jadwal sesi mabar, kapasitas, lokasi, harga, publikasi, dan status pendaftaran.",
     bookings: "Kelola semua booking secara terpisah dari database Membership, termasuk detail pendaftar, status, dan riwayat transaksi.",
     "waiting-list": "Pantau antrean pemain ketika kuota sesi mabar sudah terpenuhi.",
+    attendance: "Catat kehadiran pemain terkonfirmasi berdasarkan nama tanpa tiket.",
     matchmaking: "Kelola pencocokan pemain berdasarkan level, preferensi, dan kebutuhan sesi.",
+    payments: "Pusat pembayaran dan rekonsiliasi Admin.",
     finance: "Pantau pembayaran, pemasukan, pengeluaran, dan laporan keuangan klub.",
     inventory: "Catat perlengkapan klub, jumlah stok, kondisi, dan pergerakan inventaris.",
     store: "Kelola katalog produk, stok toko, pesanan, dan penjualan Club Store.",
+    roles: "Kelola akses Admin melalui SuperAdmin.",
     "ai-sync": "Sinkronisasi pesan omnichannel dengan bantuan AI.",
     "social-media": "Kelola konten Instagram dan TikTok dari satu tempat.",
   };

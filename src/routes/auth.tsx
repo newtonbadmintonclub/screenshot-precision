@@ -12,7 +12,9 @@ import { logoUrl } from "@/components/site/Logo";
 import { supabase } from "@/lib/newton-client";
 import { useAuth } from "@/hooks/use-auth";
 import { BRAND, LEVELS, type Level } from "@/lib/brand";
-import { safeRedirect } from "@/lib/safe-redirect";
+import { safeRedirect, resolvePostLoginDestination } from "@/lib/safe-redirect";
+import { newtonDbConfig } from "@/lib/newton-db";
+import { adminRoleEnvironmentAllowed } from "@/components/admin/AdminRolesPanel";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } =>
@@ -35,7 +37,7 @@ const signUpSchema = z.object({
   fullName: z.string().trim().min(2, "Nama minimal 2 huruf").max(80),
   whatsapp: z.string().trim().regex(/^[0-9+ -]{8,20}$/, "Nomor WhatsApp tidak valid"),
   email: z.string().trim().email("Email tidak valid").max(255),
-  password: z.string().min(8, "Password minimal 8 karakter").max(72),
+  password: z.string().min(12, "Kata sandi minimal 12 karakter").max(72),
 });
 
 function GoogleLogo() {
@@ -86,8 +88,17 @@ function AuthPage() {
         return;
       }
 
-      const isAdmin = (data ?? []).some(({ role }) => role === "admin");
-      navigate({ to: isAdmin ? "/admin" : "/tiket", replace: true });
+      let scopedAccessEnabled = false;
+      try {
+        scopedAccessEnabled = typeof window !== "undefined"
+          && adminRoleEnvironmentAllowed(newtonDbConfig(), window.location.hostname);
+      } catch { /* Fail closed if deployment configuration is unavailable. */ }
+      const destination = await resolvePostLoginDestination(data ?? [], scopedAccessEnabled, async () => {
+        const { data: role, error: scopedError } = await supabase.rpc("admin_access_level");
+        if (scopedError) throw scopedError;
+        return role;
+      });
+      if (!cancelled) navigate({ to: destination, replace: true });
     };
 
     void redirectAfterLogin();
@@ -240,8 +251,8 @@ function AuthPage() {
                       <Input id="reg-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="reg-password">Password (min. 8 karakter)</Label>
-                      <Input id="reg-password" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+                      <Label htmlFor="reg-password">Kata sandi (min. 12 karakter)</Label>
+                      <Input id="reg-password" type="password" autoComplete="new-password" required minLength={12} value={password} onChange={(e) => setPassword(e.target.value)} />
                     </div>
                     <Button type="submit" variant="cta" size="lg" className="w-full" disabled={busy}>
                       {busy && <Loader2 className="animate-spin" />} Buat Akun

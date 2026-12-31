@@ -231,6 +231,7 @@ export type GoPayExceptionRow = {
 };
 type NewtonTables = {
   newton_bridge_signals: Table<{id:string;device_id:string;event_key:string;gross_idr:number;notice_at:string;received_at:string},never,never>;
+  newton_gopay_receipts: Table<{booking_id:string;transaction_id:string;gross_idr:number;merchant_time:string;reviewed_by:string;reviewed_at:string}, never, never>;
   newton_gopay_exceptions: Table<GoPayExceptionRow, never, never>;
   // Live club database fields; retain generated booking foreign keys.
   bookings: {
@@ -378,6 +379,21 @@ type NewtonTables = {
 };
 
 type NewtonFunctions = {
+  cancel_event: { Args: {_event_id:string;_reason:string}; Returns: unknown };
+  manage_event_lifecycle: { Args: {_event_id:string;_action:string;_reason?:string}; Returns: unknown };
+  admin_set_scoped_role: { Args: {_user_id:string;_scope:string;_reason:string}; Returns: string };
+  admin_scoped_mabar_roster: { Args: {_event_id:string}; Returns: unknown };
+  admin_scoped_mabar_schedule: { Args: {_event_id:string|null;_payload:Record<string,unknown>}; Returns: string };
+  admin_scoped_mabar_attendance: { Args: {_booking_id:string;_present:boolean}; Returns: string };
+  admin_scoped_mabar_match_plan: { Args: {_event_id:string;_matches:Array<{court:string;team_a:string[];team_b:string[]}>;_title:string}; Returns: string };
+  admin_scoped_member_list: { Args: {_search:string;_offset:number}; Returns: unknown };
+  admin_scoped_member_update: { Args: {_user_id:string;_name:string;_whatsapp:string;_level:string}; Returns: string };
+  admin_scoped_finance_summary: { Args: {_from:string;_to:string}; Returns: unknown };
+  admin_access_level: { Args: Record<string,never>; Returns: string };
+  admin_list_role_accounts: { Args: {_offset?:number}; Returns: unknown };
+  admin_lookup_role_account: { Args: {_email:string}; Returns: unknown };
+  admin_set_role_account: { Args: {_user_id:string;_grant_admin:boolean;_reason:string}; Returns: string };
+  admin_list_role_audit: { Args: Record<string,never>; Returns: unknown };
   admin_create_bridge_device: {Args: Record<string,never>;Returns: unknown};
   admin_list_bridge_devices: {Args: Record<string,never>;Returns: unknown};
   admin_revoke_bridge_device: {Args: {_device_id:string};Returns: boolean};

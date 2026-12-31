@@ -1,3 +1,4 @@
+import { AdminEnvironmentGate } from "@/components/admin/AdminEnvironmentGate";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/admin/social-media/")({
     { name: "description", content: "Kelola konten Instagram dan TikTok Newton Badminton Club." },
     { name: "robots", content: "noindex" },
   ] }),
-  component: SocialMediaPage,
+  component: () => <AdminEnvironmentGate><SocialMediaPage/></AdminEnvironmentGate>,
 });
 
 type Platform = "instagram" | "tiktok";
@@ -51,7 +52,7 @@ function SocialMediaPage() {
   const [notice, setNotice] = useState("");
 
   const access = useQuery({
-    queryKey: ["social-media-admin-access", user?.id], enabled: !!user, retry: false,
+    queryKey: ["social-media-admin-access", user?.id], enabled: !!user, retry: false, refetchInterval:15000,
     queryFn: async () => {
       const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", user!.id);
       if (error) throw error;
@@ -60,7 +61,7 @@ function SocialMediaPage() {
   });
 
   const accounts = useQuery({
-    queryKey: ["social-media-accounts"], enabled: access.data === true,
+    queryKey: ["social-media-accounts"], enabled: access.data === true && !access.isError,
     queryFn: async () => {
       const { data, error } = await (supabase as any).from("social_accounts")
         .select("id,platform,username,display_name,connection_status,profile_image_url,last_synced_at").order("platform");
@@ -70,7 +71,7 @@ function SocialMediaPage() {
   });
 
   const contents = useQuery({
-    queryKey: ["social-media-content"], enabled: access.data === true,
+    queryKey: ["social-media-content"], enabled: access.data === true && !access.isError,
     queryFn: async () => {
       const { data, error } = await (supabase as any).from("social_content")
         .select("id,title,description,content_type,approval_status,created_at")
@@ -81,7 +82,7 @@ function SocialMediaPage() {
   });
 
   const platformPosts = useQuery({
-    queryKey: ["social-media-platform-posts"], enabled: access.data === true,
+    queryKey: ["social-media-platform-posts"], enabled: access.data === true && !access.isError,
     queryFn: async () => {
       const { data, error } = await (supabase as any).from("social_content_platforms")
         .select("id,content_id,account_id,caption,publish_status,scheduled_at,last_error")
@@ -174,7 +175,7 @@ function SocialMediaPage() {
   const accountById = useMemo(() => new Map(accountRows.map((account) => [account.id, account])), [accountRows]);
 
   if (loading || access.isLoading) return <div className="min-h-screen bg-[#F4F7FA] p-8 text-sm text-slate-500">Memeriksa akses Admin...</div>;
-  if (!user || access.data !== true) return (
+  if (!user || access.isError || access.data !== true) return (
     <div className="min-h-screen bg-[#F4F7FA] p-8"><Card className="mx-auto max-w-xl rounded-2xl">
       <CardHeader><CardTitle className="text-[#0F2544]">Akses terbatas</CardTitle><CardDescription>Halaman Social Media hanya tersedia untuk Admin Newton BC.</CardDescription></CardHeader>
       <CardContent><Button asChild><Link to="/admin">Kembali ke Dashboard Admin</Link></Button></CardContent>

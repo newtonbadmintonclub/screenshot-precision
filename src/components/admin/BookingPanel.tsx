@@ -1,6 +1,5 @@
-import { isGoPaySimulation, newtonDbConfig } from "@/lib/newton-db";
-import { GoPayNoticeMatch } from "./GoPayNoticeMatch";
-import { useEffect, useMemo, useState } from "react";
+import { isGoPaySimulation } from "@/lib/newton-db";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays, CheckCircle2, Clock3, Download, Eye, ListChecks, Search, Ticket, X, MessageCircle,
@@ -92,16 +91,16 @@ function statusStyle(status: string) {
   return "border-slate-200 bg-slate-100 text-slate-600";
 }
 
-export function BookingPanel() {
-  const [showBridgeProduction, setShowBridgeProduction] = useState(false);
-  useEffect(() => {
-    setShowBridgeProduction(newtonDbConfig().environment === "production" && ["newtonbadmintonclub.my.id", "www.newtonbadmintonclub.my.id"].includes(window.location.hostname));
-  }, []);
+export type PaymentBookingTarget = { kind: "code" | "id"; value: string };
+type BookingScope = "all" | "verification" | "reconciliation" | "paid";
+export function BookingPanel({scope = "all", initialTarget, onOpenPayments}: {scope?: BookingScope; initialTarget?: PaymentBookingTarget; onOpenPayments?: () => void} = {}) {
+  const [target, setTarget] = useState(initialTarget);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<BookingStatus>("all");
+  const [status, setStatus] = useState<BookingStatus>(scope === "verification" && !initialTarget ? "pending_verification" : "all");
   const [eventId, setEventId] = useState("all");
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<BookingRow | null>(null);
+  const [paymentNotice, setPaymentNotice] = useState("");
 
   const events = useQuery({
     queryKey: ["admin-booking-events"],
@@ -114,18 +113,21 @@ export function BookingPanel() {
   });
 
   const bookings = useQuery({
-    queryKey: ["admin-bookings", search, status, eventId, page],
+    queryKey: ["admin-bookings", scope, target, search, status, eventId, page],
     queryFn: async () => {
       let query = supabase
         .from("bookings")
         .select("id,code,event_id,user_id,player_name,whatsapp,level,channel,payment_method,payment_provider,status,waitlist_position,amount,created_at,updated_at,payment_expires_at,paid_at,payment_proof_path,payment_proof_uploaded_at,waitlist_offered_at,waitlist_offer_expires_at,events(title,starts_at,venue,time_slots,maps_url),booking_requests(id,request_type,reason,replacement_name,replacement_whatsapp,status,created_at)", { count: "exact" });
+      if (scope === "reconciliation") query = query.eq("payment_provider", "gopay_manual");
+      if (scope === "paid") query = query.not("paid_at", "is", null);
+      if (target) query = query.eq(target.kind, target.value);
       if (status !== "all") query = query.eq("status", status);
       if (eventId !== "all") query = query.eq("event_id", eventId);
       if (search.trim()) {
         const term = search.trim().replace(/[,%()]/g, " ");
         query = query.or(`player_name.ilike.%${term}%,whatsapp.ilike.%${term}%,code.ilike.%${term}%`);
       }
-      const { data, error, count } = await query.order("created_at", { ascending: false }).range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+      const { data, error, count } = await query.order(scope === "paid" ? "paid_at" : "created_at", { ascending: false }).order("id", { ascending: false }).range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
       if (error) throw error;
       return { rows: (data ?? []) as unknown as BookingRow[], count: count ?? 0 };
     },
@@ -135,6 +137,7 @@ export function BookingPanel() {
 
   const summary = useQuery({
     queryKey: ["admin-booking-summary"],
+    enabled: scope === "all",
     queryFn: async () => {
       const statuses = ["confirmed", "awaiting_payment", "pending_verification", "waiting_list"] as const;
       const results = await Promise.all(statuses.map((value) =>
@@ -174,6 +177,7 @@ export function BookingPanel() {
         queryClient.invalidateQueries({ queryKey: ["admin-bookings"] }),
         queryClient.invalidateQueries({ queryKey: ["admin-booking-summary"] }),
         queryClient.invalidateQueries({ queryKey: ["admin-overview"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-payment-center"] }),
       ]);
       if (input.action === "approve_transfer") await refreshConfirmedBooking(input.bookingId);
       else setSelected(null);
@@ -265,26 +269,28 @@ export function BookingPanel() {
 
   return (
     <div className="space-y-5">
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan booking">
+      {scope === "all" && <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan booking">
         <SummaryCard label="Terkonfirmasi" value={summary.data?.confirmed} icon={<CheckCircle2 />} tint="green" />
         <SummaryCard label="Menunggu pembayaran" value={summary.data?.awaiting_payment} icon={<Clock3 />} tint="orange" />
         <SummaryCard label="Verifikasi pembayaran" value={summary.data?.pending_verification} icon={<Ticket />} tint="blue" />
         <SummaryCard label="Waiting list" value={summary.data?.waiting_list} icon={<ListChecks />} tint="purple" />
-      </section>
+      </section>}
 
-      {(isGoPaySimulation() || showBridgeProduction) && <GoPayNoticeMatch onSelectCode={(code) => updateFilters({search: code, status: "all", eventId: "all"})} />}
+      {scope === "all" && onOpenPayments && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900"><span>QRIS Payment Bridge, antrean verifikasi, dan rekonsiliasi tersedia di Payment Center.</span><Button size="sm" variant="outline" onClick={onOpenPayments}>Buka Payment Center</Button></div>}
 
+      {paymentNotice && <p role="status" className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">{paymentNotice}</p>}
       <Card className="overflow-hidden rounded-2xl border-slate-200 bg-white shadow-sm">
         <CardHeader className="gap-4 border-b border-slate-100 pb-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <CardTitle className="font-display text-lg text-[#142b4d]">Semua Booking</CardTitle>
-              <p className="mt-1 text-sm text-slate-500">Pendaftaran sesi mabar, data pembayaran, dan permintaan perubahan booking.</p>
+              <CardTitle className="font-display text-lg text-[#142b4d]">{scope === "verification" ? "Verifikasi pembayaran Mabar" : scope === "reconciliation" ? "Cari booking untuk rekonsiliasi QRIS" : scope === "paid" ? "Riwayat pembayaran booking" : "Semua Booking"}</CardTitle>
+              <p className="mt-1 text-sm text-slate-500">{scope === "paid" ? "Booking dengan waktu pembayaran tercatat, termasuk yang kemudian dibatalkan. Bukan laporan settlement atau saldo bank." : scope === "reconciliation" ? "Pilih booking QRIS terkait dan periksa transaksi asli sebelum mencatat pengecualian." : scope === "verification" ? "Periksa bukti dan riwayat merchant sebelum mengkonfirmasi Join Mabar." : "Pendaftaran sesi mabar, data pembayaran, dan permintaan perubahan booking."}</p>
             </div>
-            <Button variant="outline" size="sm" onClick={exportCsv} disabled={!visibleRows.length}>
+            <Button variant="outline" size="sm" onClick={exportCsv} disabled={!visibleRows.length || scope !== "all"} className={scope !== "all" ? "hidden" : ""}>
               <Download className="mr-2 h-4 w-4" /> Export CSV
             </Button>
           </div>
+          {target && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-teal-50 p-3 text-sm text-teal-900"><span>Menampilkan booking yang dipilih secara tepat{target.kind === "code" ? ": " + target.value : ""}.</span><Button size="sm" variant="outline" onClick={() => {setTarget(undefined); updateFilters({search:"",status:scope === "verification" ? "pending_verification" : "all",eventId:"all"});}}>Hapus fokus booking</Button></div>}
           <div className="grid gap-2 md:grid-cols-[minmax(220px,1fr)_190px_220px]">
             <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-3">
               <Search className="h-4 w-4 shrink-0 text-slate-400" />
@@ -304,7 +310,7 @@ export function BookingPanel() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {bookings.isError || events.isError || summary.isError ? (
+          {bookings.isError || events.isError || (scope === "all" && summary.isError) ? (
             <div className="m-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Gagal memuat data Booking: {bookings.error?.message ?? events.error?.message ?? summary.error?.message}</div>
           ) : bookings.isLoading || events.isLoading ? (
             <div className="space-y-3 p-5">{[1, 2, 3, 4, 5].map((item) => <div key={item} className="h-14 animate-pulse rounded-lg bg-slate-100" />)}</div>
@@ -336,7 +342,7 @@ export function BookingPanel() {
                         </td>
                         <td className="px-4 py-3">
                           <p className="font-semibold capitalize text-slate-700">{item.payment_method ?? "Belum dipilih"}</p>
-                          <p className="mt-0.5 text-xs text-slate-500">Via {item.channel}</p>
+                          <p className="mt-0.5 text-xs text-slate-500">{scope === "paid" ? dateTime(item.paid_at) : "Via " + item.channel}</p>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 font-bold text-[#142b4d]">{money(item.amount)}</td>
                         <td className="px-4 py-3"><Badge variant="outline" className={statusStyle(item.status)}>{STATUS_LABEL[item.status] ?? item.status}</Badge>{item.status === "waiting_list" && item.waitlist_offer_expires_at && <p className="mt-1 text-[11px] font-semibold text-teal-700">Slot ditawarkan sampai {dateTime(item.waitlist_offer_expires_at)}</p>}</td>
@@ -388,13 +394,13 @@ export function BookingPanel() {
               <Detail label="Update terakhir" value={dateTime(selected.updated_at)} />
             </div>
             {selected.status === "confirmed" && selected.paid_at && <WhatsAppConfirmation booking={selected} />}
-            {selected.payment_provider === "gopay_manual" && (
-              <GoPayReconciliation key={"reconcile-" + selected.id} booking={selected} />
+            {scope !== "paid" && selected.payment_provider === "gopay_manual" && (
+              <GoPayReconciliation key={"reconcile-" + selected.id} booking={selected} onRecorded={() => {setSelected(null);setPaymentNotice("Dana tercatat. Booking telah diperbarui; buka kembali detail untuk meninjau status terbaru.");}} />
             )}
-            {selected.status === "pending_verification" && selected.payment_provider === "gopay_manual" && (
+            {scope !== "paid" && selected.status === "pending_verification" && selected.payment_provider === "gopay_manual" && (
               <GoPayReview key={selected.id} booking={selected} proofUrl={proofPreview.data} onDone={verified => { if (verified) void refreshConfirmedBooking(selected.id); else setSelected(null); }} />
             )}
-            {selected.status === "pending_verification" && selected.payment_method === "transfer" && (
+            {scope !== "paid" && selected.status === "pending_verification" && selected.payment_method === "transfer" && (
               <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
                 <p className="text-sm font-bold text-amber-900">Verifikasi transfer manual</p>
                 <p className="mt-1 text-xs leading-relaxed text-amber-800">Periksa file bukti pembayaran dan pastikan nama pengirim, rekening tujuan, nominal, serta waktu transfer sesuai sebelum menyetujui.</p>
@@ -417,7 +423,7 @@ export function BookingPanel() {
                   <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-slate-700">{request.request_type === "cancel" ? "Pembatalan" : "Oper slot"} • {dateTime(request.created_at)}</p><Badge variant="outline">{request.status}</Badge></div>
                   <p className="mt-1 text-sm text-slate-600">{request.reason || "Tidak ada alasan yang dicantumkan."}</p>
                   {request.replacement_name && <p className="mt-1 text-xs text-slate-500">Pengganti: {request.replacement_name} • {request.replacement_whatsapp}</p>}
-                  {request.status === "pending" && (
+                  {scope === "all" && request.status === "pending" && (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {request.request_type === "cancel" ? (
                         <>
@@ -478,12 +484,12 @@ function GoPayReview({ booking, proofUrl, onDone }: { booking: BookingRow; proof
       if (error) throw new Error(error.message);
     },
     onSuccess: async () => {
-      await Promise.all(["admin-bookings", "admin-booking-summary", "admin-overview"]
+      await Promise.all(["admin-bookings", "admin-booking-summary", "admin-overview", "admin-payment-center"]
         .map(key => client.invalidateQueries({ queryKey: [key] })));
       onDone(true);
     },
   });
-  const reject = useMutation({ mutationFn: async (reason: string) => { const { error } = await supabase.rpc("admin_reject_gopay",{_booking_id:booking.id,_reason:reason,_checked_no_payment:true}); if (error) throw new Error(error.message); }, onSuccess: async () => { await Promise.all(["admin-bookings","admin-booking-summary","admin-overview"].map(key => client.invalidateQueries({queryKey:[key]}))); onDone(false); } });
+  const reject = useMutation({ mutationFn: async (reason: string) => { const { error } = await supabase.rpc("admin_reject_gopay",{_booking_id:booking.id,_reason:reason,_checked_no_payment:true}); if (error) throw new Error(error.message); }, onSuccess: async () => { await Promise.all(["admin-bookings","admin-booking-summary","admin-overview","admin-payment-center"].map(key => client.invalidateQueries({queryKey:[key]}))); onDone(false); } });
   const field = "mt-1 block w-full rounded-lg border bg-white p-2";
   return <form className="space-y-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-slate-900"
     onSubmit={event => {
@@ -505,7 +511,7 @@ function GoPayReview({ booking, proofUrl, onDone }: { booking: BookingRow; proof
   </form>;
 }
 
-function GoPayReconciliation({ booking }: { booking: BookingRow }) {
+function GoPayReconciliation({ booking, onRecorded }: { booking: BookingRow; onRecorded: () => void }) {
   const client = useQueryClient();
   const key = ["gopay-exceptions", booking.id];
   const items = useQuery({
@@ -529,7 +535,7 @@ function GoPayReconciliation({ booking }: { booking: BookingRow }) {
       });
       if(error) throw new Error(error.message);
     },
-    onSuccess:async()=>{setNotice("Dana tercatat. Periksa status booking terbaru.");await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["admin-bookings"]}),client.invalidateQueries({queryKey:["admin-booking-summary"]}),client.invalidateQueries({queryKey:["admin-overview"]})]);}
+    onSuccess:async()=>{setNotice("Dana tercatat. Periksa status booking terbaru.");await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["admin-bookings"]}),client.invalidateQueries({queryKey:["admin-booking-summary"]}),client.invalidateQueries({queryKey:["admin-overview"]}),client.invalidateQueries({queryKey:["admin-payment-center"]})]);onRecorded();}
   });
   const refund=useMutation({
     mutationFn:async (input:{item:GoPayExceptionRow;form:FormData})=>{
@@ -541,7 +547,7 @@ function GoPayReconciliation({ booking }: { booking: BookingRow }) {
       });
       if(error) throw new Error(error.message);
     },
-    onSuccess:async()=>{setNotice("Status refund diperbarui.");await client.invalidateQueries({queryKey:key});}
+    onSuccess:async()=>{setNotice("Status refund diperbarui.");await Promise.all([client.invalidateQueries({queryKey:key}),client.invalidateQueries({queryKey:["admin-payment-center"]})]);}
   });
   const eligible=booking.status==="pending_verification" || booking.status==="cancelled" || !!booking.paid_at || (booking.status==="awaiting_payment"&&!!booking.payment_expires_at&&Date.parse(booking.payment_expires_at)<=Date.now());
   const disabled=record.isPending||refund.isPending;
