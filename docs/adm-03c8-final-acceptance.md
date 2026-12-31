@@ -33,3 +33,12 @@ Ref: https://supabase.com/docs/guides/auth/redirect-urls.
 | WhatsApp | preview exact session, name, amount; no live send by default | preview; delivery pending separate authorized sandbox |
 | Backup | owner-operated encrypted dump, checksum and isolated restore | verified manifest/counts, no sensitive data in repository |
 No real payment, refund, live WhatsApp or billed cloud emulator in this phase. Backup/restore not actually performed. Production approval remains blocked until all required gates clear.
+
+## ADM-03C.8.2 and ADM-03C.8.3 — Scoped login and stable staging
+- Scoped login default routes Finance, Mabar, Membership to /admin only when existing environment guard is satisfied and server scope lookup succeeds; legacy Admin/owner path retained. Dashboard/RLS remain authorization boundary. Canonical relative redirects reject controls, backslash, external URLs and ambiguous encoded separators. Source commit dc176c047282e0001094eaf65299fabe567fe319. Previous local regression 15 files / 74 tests PASS; tsc --noEmit PASS.
+- Verified Vercel branch alias targets READY preview dc176c047282e0001094eaf65299fabe567fe319, target null (preview), project prj_oaf36bF3SFShl0IcEPJcoc76LI1V.
+- New stable Site URL (staging only): https://newtonbadmintonclub-git-feat-admin-50a32f-newton-badminton-club.vercel.app.
+- Added exact host redirects /auth, /auth?redirect=**, /reset-password; UI confirmed seven entries total: three new, three previous preview redirects retained during transition, one existing APK callback unchanged. No wildcard across hosts. Admin owner explicitly approved stage changes. Previous specific preview entries can be retired after UAT; rollback restores previous Site URL and removes ONLY the three stable alias redirects if separately approved.
+- Protected HTTP reads on stable alias: /, /auth, /auth?redirect=%2Fadmin, /reset-password, /admin, /api/public/events all 200. API returned empty events. HTTP responses are not authenticated user UAT. Vercel protection remains enabled; no broad bypass or production modifications.
+- Rechecked staging QRIS mode simulation. adm_03c5_role_callback_regression, adm_03c5_lifecycle_regression, newton_admin_rbac_scopes all PASS after rollback. No real funds or notifications.
+- End-to-end Google/email, actual role UI sessions, Android device, merchant delivery, WhatsApp delivery and actual backup/isolated restore remain unverified. Production remains NO-GO unless acceptance complete and separate owner approval.
