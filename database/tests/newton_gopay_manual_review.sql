@@ -1,10 +1,12 @@
+-- Staging only: simulated QRIS, synthetic proof metadata, rollback all changes.
 begin;
+do $guard$begin if public.get_newton_qris_mode()<>'simulation' then raise exception 'Expected staging simulation';end if;end$guard$;
 do $test$
 declare
   admin_id uuid := (select user_id from public.user_roles where role='admin' limit 1);
   players uuid[] := array(select id from auth.users where not public.has_role(id,'admin') limit 2);
   ev uuid;
-  a uuid; b uuid; t timestamptz := now();
+  a uuid; b uuid; c uuid; t timestamptz := now(); path text;
   item record;
 begin
   if has_function_privilege('anon','public.admin_verify_gopay(uuid,text,integer,timestamptz,boolean)','execute')
@@ -22,6 +24,18 @@ begin
     perform public.admin_verify_gopay(a,'TEST-123',20000,t,true);
     raise exception 'Player allowed';
   exception when others then if sqlerrm <> 'Akses Admin diperlukan' then raise; end if; end;
+  perform set_config('request.jwt.claim.sub',admin_id::text,true);
+  -- Current QRIS policy requires owned payment proof before manual confirmation.
+  begin
+    perform public.admin_verify_gopay(a,'TEST-123',20000,t,true);
+    raise exception 'Approved without proof';
+  exception when others then if sqlerrm not like 'Booking tidak%' then raise; end if; end;
+  foreach c in array array[a,b] loop
+    perform set_config('request.jwt.claim.sub',(select user_id::text from public.bookings where id=c),true);
+    path := auth.uid()::text || '/' || c::text || '/synthetic.png';
+    insert into storage.objects(bucket_id,name,owner_id) values('booking-payment-proofs',path,auth.uid()::text);
+    perform public.submit_booking_transfer_proof(c,path);
+  end loop;
   perform set_config('request.jwt.claim.sub',admin_id::text,true);
   for item in select * from (values
     ('TEST-123',19999,t,true,'Nominal%'),
@@ -45,16 +59,16 @@ begin
     perform public.admin_verify_gopay(a,'TEST-456',20000,t,true);
     raise exception 'Replay accepted';
   exception when others then if sqlerrm not like 'Booking tidak%' then raise; end if; end;
-  update public.bookings set payment_expires_at=t where id=b;
+  update public.bookings set payment_expires_at=t-interval '1 hour' where id=b;
   begin
     perform public.admin_verify_gopay(b,'TEST-456',20000,t,true);
     raise exception 'Expired accepted';
   exception when others then if sqlerrm not like 'Waktu%' then raise; end if; end;
   if not exists(select from public.bookings where id=a and status='confirmed' and paid_at=t)
-    or not exists(select from public.bookings where id=b and status='awaiting_payment')
+    or not exists(select from public.bookings where id=b and status='pending_verification')
     or (select count(*) from public.newton_gopay_receipts where booking_id in (a,b))<>1
     or not exists(select from public.notifications where user_id=players[1] and title='Pembayaran QRIS terverifikasi' and created_at>=t)
     then raise exception 'Invalid result'; end if;
 end $test$;
-select 'passed' result;
 rollback;
+select 'PASS: manual QRIS with proof, nominal, duplicate, expiry, notification (rolled back)' as result;
