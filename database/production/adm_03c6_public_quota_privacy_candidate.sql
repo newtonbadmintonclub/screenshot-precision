@@ -9,7 +9,10 @@ begin
  if md5(pg_get_functiondef('public.event_quota()'::regprocedure))<>'ec5bf79d16fdb728480a67ad25bf71c3'
  or md5(pg_get_functiondef('public.process_waitlist_expirations()'::regprocedure))<>'b78f46e8dc5a70b1d6f881b27bd60b1b'
  then raise exception 'STOP: quota/expiration function drift';end if;
- if exists(select 1 from cron.job where jobname='newton-waitlist-expiry') then raise exception 'STOP: expiry cron job already exists';end if;
+ -- Production may already have the identical minute scheduler. Preserve it.
+ if (select count(*) from cron.job where jobname='newton-waitlist-expiry')>1
+ or exists(select 1 from cron.job where jobname='newton-waitlist-expiry' and (schedule<>'* * * * *' or btrim(command)<>'select public.process_waitlist_expirations();' or active is not true or username<>'postgres'))
+ then raise exception 'STOP: existing expiry cron configuration differs';end if;
 end $$;
 
 -- Public reads no longer invoke booking updates, locks or notification generation.
@@ -55,7 +58,7 @@ begin
 end $$;
 revoke all on function public.process_waitlist_expirations() from public,anon,authenticated;
 grant execute on function public.process_waitlist_expirations() to service_role;
-select cron.schedule('newton-waitlist-expiry','* * * * *','select public.process_waitlist_expirations();');
+select cron.schedule('newton-waitlist-expiry','* * * * *','select public.process_waitlist_expirations();') where not exists(select 1 from cron.job where jobname='newton-waitlist-expiry');
 
 -- Keep public/client schedule fields available, but actor UUIDs and private
 -- cancellation text live behind the admin-only lifecycle audit table.
