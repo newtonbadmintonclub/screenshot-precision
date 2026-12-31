@@ -1,0 +1,25 @@
+# ADM-03C — Permission audit & production rollout gate
+Audit: 2026-12-31 WIB. **NO-GO for production.** No main merge/deploy or production SQL writes.
+
+## Evidence
+- GitHub branch feat/admin-rbac-scopes, baseline b8cae2d37fddeb806f297e7f6be4d941f3f8d52d: 4 commits ahead of main, 0 behind; Vercel build READY.
+- Previous preview had no branch-specific Newton staging configuration. Nine branch-only Preview variables were set; redeployed staging preview dpl_Do8fr4SpLBo95DbFmitgeAHbjS3j is READY. Auth HTML HTTP 200 via Vercel authorized fetch, compiled client contains staging ref omezqvllcreewpcguftp. Deployment Protection remains enabled. Full interactive browser login not verified: Vercel SSO required.
+- Real Supabase Auth password login with one synthetic staging user: HTTP 200 with session. 6 x 11 HTTP checks using the same JWT, all passed (player, finance, mabar, membership, player after revoke, admin). Each checks access-level, scope RPCs, device read, management deny, foreign booking/profile access, self role mutation deny, anonymous RPC deny. SuperAdmin bootstrap and owner-only grant checks validated with SQL impersonation; not real browser login. Synthetic session signed out (204), roles revoked; synthetic Auth account disabled with no password. Physical deletion needs confirmation; no active session or elevated role.
+- TypeScript passed; 53/53 Vitest tests (14 files) passed. New AdminEnvironmentGate prevents mounting any admin page on a production-linked preview, with 4 additional tests. Direct Social/AI routes check current access every 15 seconds and fail closed on role query errors.
+- Security advisors: staging 9 INFO (RLS enabled without policies, including explicitly private tables), 2 anonymous SECURITY DEFINER warnings, 23 signed-in SECURITY DEFINER warnings, 1 leaked-password-protection warning. Production 7 INFO, 2 anonymous / 22 signed-in SECURITY DEFINER warnings, 1 public extension warning and 1 leaked-password-protection warning. Warnings are not all confirmed vulnerabilities. Review remaining legacy RPC guards and auth settings before rollout; no blanket privilege revocations. All public tables/views checked had RLS where authenticated SELECT was granted; no public views in production. Production user_roles grants INSERT/UPDATE/DELETE exist, but RLS has only own SELECT; owner migration revokes write grants as defense in depth.
+
+## Production blockers (read-only catalog evidence)
+- 0/11 required events lifecycle columns exist in production; 11/11 staging. Both cancel_event and manage_event_lifecycle absent in production.
+- Booking event FK is ON DELETE CASCADE production vs RESTRICT staging. Production lacks bookings_event_lifecycle_guard, events_prevent_hard_delete and events_touch_updated_at triggers, and still has an admin DELETE policy for empty events. Do not run RBAC script until lifecycle is reconciled and tested.
+- Production has 45 public relations, staging 23; production-only operational modules must not be overwritten. 8 payment RPC bodies reviewed: draft uses exact production versions with minimal scope guards, rather than staging snapshots; preflight fingerprints fail closed on drift. Production has_role also differs from staging; not overwritten. Owner bootstrap count exactly 1 on both. RBAC schema absent production.
+- Browser SSO remains a test gate; verify full dashboard login for each role on isolated preview including owner, and cross-module direct URLs.
+
+## Rollout sequence (requires separate explicit approval after blockers resolved)
+1. Prepare and rehearse lifecycle migration against production-compatible staging schema, including old events status backfill, FK restrict, duplicate/cancel/refund/waitlist tests and existing legacy APIs. Record backup and recovery plan; do not mutate live until permission.
+2. Re-run read-only adm_03c_preflight.sql; require all 11 columns, 2 lifecycle RPCs, 3 lifecycle triggers, FK RESTRICT, unique verified owner, no existing RBAC schema for initial setup. Review remaining advisor warnings.
+3. Rehearse candidate using production function definitions on staging-compatible clone, including real browser login and mobile/QRIS regressions. Candidate is deliberately blocked on live until preflight and approval.
+4. After approval, apply atomic candidate SQL (no scoped users assigned yet); smoke test owner and ordinary users. Verify branch head, main head and approved changes before merging to main; verify Vercel production deployment.
+5. Assign scoped roles one at a time only by owner; monitor audit and payment review. No real payments/refunds during QA.
+6. Rollback: revoke scoped grants using owner RPC (preserve audit/history), revert frontend to prior known deployment; if needed restore exact pre-RBAC production payment function definitions after confirming no concurrent drift. Do not drop tables or restore data blindly. Lifecycle changes require separate rollback plan; never revert FK to CASCADE without explicit review.
+
+No paid services added. Do not use production-connected preview for test sign-ins.

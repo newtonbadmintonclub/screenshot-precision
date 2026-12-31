@@ -1,3 +1,4 @@
+import { AdminEnvironmentGate } from "@/components/admin/AdminEnvironmentGate";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -58,7 +59,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: AdminDashboardPage,
+  component: () => <AdminEnvironmentGate><AdminDashboardPage/></AdminEnvironmentGate>,
 });
 
 type RecentBooking = {
