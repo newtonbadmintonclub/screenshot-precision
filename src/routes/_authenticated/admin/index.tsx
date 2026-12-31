@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ClipboardList,
   Clock3,
+  CreditCard,
   LayoutDashboard,
   ListChecks,
   Plus,
@@ -35,6 +36,7 @@ import { supabase } from "@/lib/newton-client";
 import { MembershipPanel } from "@/components/admin/MembershipPanel";
 import { SchedulePanel } from "@/components/admin/SchedulePanel";
 import { BookingPanel } from "@/components/admin/BookingPanel";
+import { PaymentCenter } from "@/components/admin/PaymentCenter";
 import { FinancePanel } from "@/components/admin/FinancePanel";
 import { InventoryPanel } from "@/components/admin/InventoryPanel";
 import { WaitingListPanel } from "@/components/admin/WaitingListPanel";
@@ -74,6 +76,7 @@ const ADMIN_MENU = [
   { id: "waiting-list", label: "Waiting List", icon: ListChecks, description: "Antrean peserta pada sesi penuh" },
   { id: "attendance", label: "Absensi", icon: UserCheck, description: "Catat kehadiran pemain terkonfirmasi tanpa tiket" },
   { id: "matchmaking", label: "Matchmaking", icon: Swords, description: "Pencocokan pemain dan level permainan" },
+  { id: "payments", label: "Payment Center", icon: CreditCard, description: "QRIS, verifikasi transaksi, rekonsiliasi, refund, dan riwayat pembayaran" },
   { id: "finance", label: "Keuangan", icon: Wallet, description: "Pembayaran, pemasukan, dan rekap" },
   { id: "inventory", label: "Inventaris", icon: Boxes, description: "Perlengkapan dan stok operasional klub" },
   { id: "social-media", label: "Social Media", icon: Share2, description: "Kelola konten Instagram dan TikTok" },
@@ -251,13 +254,15 @@ function AdminDashboardPage() {
           ) : activeSection === "events" ? (
             <SchedulePanel />
           ) : activeSection === "bookings" ? (
-            <BookingPanel />
+            <BookingPanel onOpenPayments={() => setActiveSection("payments")} />
           ) : activeSection === "waiting-list" ? (
             <WaitingListPanel />
           ) : activeSection === "attendance" ? (
             <MatchmakingPanel key="attendance" mode="attendance" />
           ) : activeSection === "matchmaking" ? (
             <MatchmakingPanel key="matchmaking" />
+          ) : activeSection === "payments" ? (
+            <PaymentCenter />
           ) : activeSection === "finance" ? (
             <FinancePanel />
           ) : activeSection === "inventory" ? (
@@ -385,6 +390,7 @@ function SectionPlaceholder({ section, title, description, onBack }: { section: 
     "waiting-list": "Pantau antrean pemain ketika kuota sesi mabar sudah terpenuhi.",
     attendance: "Catat kehadiran pemain terkonfirmasi berdasarkan nama tanpa tiket.",
     matchmaking: "Kelola pencocokan pemain berdasarkan level, preferensi, dan kebutuhan sesi.",
+    payments: "Pusat pembayaran dan rekonsiliasi Admin.",
     finance: "Pantau pembayaran, pemasukan, pengeluaran, dan laporan keuangan klub.",
     inventory: "Catat perlengkapan klub, jumlah stok, kondisi, dan pergerakan inventaris.",
     store: "Kelola katalog produk, stok toko, pesanan, dan penjualan Club Store.",

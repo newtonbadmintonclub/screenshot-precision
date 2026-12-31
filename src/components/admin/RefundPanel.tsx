@@ -113,6 +113,7 @@ export function RefundPanel() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin-refunds"] }),
         queryClient.invalidateQueries({ queryKey: ["admin-refund-history"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-payment-center"] }),
       ]);
       setSelected(null);
     },

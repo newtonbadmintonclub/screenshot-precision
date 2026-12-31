@@ -231,6 +231,7 @@ export type GoPayExceptionRow = {
 };
 type NewtonTables = {
   newton_bridge_signals: Table<{id:string;device_id:string;event_key:string;gross_idr:number;notice_at:string;received_at:string},never,never>;
+  newton_gopay_receipts: Table<{booking_id:string;transaction_id:string;gross_idr:number;merchant_time:string;reviewed_by:string;reviewed_at:string}, never, never>;
   newton_gopay_exceptions: Table<GoPayExceptionRow, never, never>;
   // Live club database fields; retain generated booking foreign keys.
   bookings: {
