@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+import { hasSchedulerToken } from "../_shared/social-worker-auth.ts";
 
 type DuePublication = {
   id: string;
@@ -20,6 +21,10 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "Method not allowed" }, { status: 405 });
   }
 
+  if (!hasSchedulerToken(req.headers.get("x-newton-scheduler-token"), Deno.env.get("SOCIAL_SCHEDULER_TOKEN"))) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const refreshResponse = await fetch(`${supabaseUrl}/functions/v1/social-oauth`, {
       method: "POST",
@@ -27,7 +32,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({ action: "refresh-due" }),
     });
     const refreshResult = await refreshResponse.json().catch(() => ({ success: false }));
-    if (!refreshResponse.ok) console.error("social token refresh worker failed", refreshResult);
+    if (!refreshResponse.ok) console.error("social token refresh worker failed", { status: refreshResponse.status });
 
     const { data: jobs, error: claimError } = await admin.rpc(
       "social_claim_due_publications",
