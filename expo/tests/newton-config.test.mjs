@@ -69,3 +69,40 @@ test("APK preview keeps the staging API path and pins its matching database", as
   assert.equal(resolveMobileConfig({ ...input, environment: "production" }).ok, false);
   assert.equal(resolveMobileConfig({ ...input, apiUrl: input.apiUrl + "/other" }).ok, false);
 });
+
+test("production-internal is an installable Android release using only the production EAS environment", async () => {
+  const { readFileSync } = await import("node:fs");
+  const config = JSON.parse(readFileSync(new URL("../eas.json", import.meta.url), "utf8"));
+  const profile = config.build["production-internal"];
+  assert.equal(config.cli.appVersionSource, "local");
+  assert.deepEqual(profile, {
+    distribution: "internal",
+    environment: "production",
+    env: { EXPO_PUBLIC_NEWTON_ENV: "production" },
+    android: { buildType: "apk" },
+  });
+  assert.equal(config.build.production.distribution, "store");
+  assert.equal(config.build.preview.environment, "preview");
+  assert.equal(config.build.preview.env.EXPO_PUBLIC_NEWTON_ENV, "staging");
+  assert.equal(config.build.development.env.EXPO_PUBLIC_NEWTON_ENV, "development");
+  const input = { ...production, environment: profile.env.EXPO_PUBLIC_NEWTON_ENV };
+  assert.equal(resolveMobileConfig(input).ok, true);
+  for (const key of ["apiUrl", "supabaseUrl", "publishableKey"]) {
+    assert.equal(resolveMobileConfig({ ...input, [key]: undefined }).ok, false);
+  }
+  assert.equal(resolveMobileConfig({ ...input, apiUrl: config.build.preview.env.EXPO_PUBLIC_NEWTON_API_URL }).ok, false);
+  assert.equal(resolveMobileConfig({ ...input, supabaseUrl: config.build.preview.env.EXPO_PUBLIC_NEWTON_SUPABASE_URL }).ok, false);
+  assert.equal(resolveMobileConfig({ ...input, publishableKey: "sb_secret_test" }).ok, false);
+});
+
+test("release version is higher than the previous Android build and preserves application identity", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { expo } = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
+  assert.match(expo.version, /^\d+\.\d+\.\d+$/);
+  assert.ok(expo.android.versionCode >= 5);
+  assert.ok(expo.version !== "1.0.0");
+  assert.equal(expo.android.package, "app.newtonbadmintonclub.dhpb8c");
+  assert.equal(expo.scheme, "p9e9a4f92e9ce411692e194783d431599");
+  assert.equal(expo.ios.bundleIdentifier, "app.newtonbadmintonclub.dhpb8c");
+  assert.equal(expo.extra.eas.projectId, "3a6e1396-fa2b-450b-844d-cd57a44fc412");
+});
