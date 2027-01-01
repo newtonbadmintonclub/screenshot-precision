@@ -24,6 +24,7 @@ import { readable } from "@/lib/layout";
 import { useSession } from "@/lib/newton-auth";
 import { space } from "@/lib/theme";
 import { useApi } from "@/lib/use-api";
+import { useScheduleUpdates } from "@/lib/schedule-sync";
 
 const LEVELS = ["Beginner", "Intermediate", "Advance"] as const;
 type Level = (typeof LEVELS)[number];
@@ -35,6 +36,7 @@ export default function DaftarScreen() {
   const mine = useApi(listMobileBookings, "Mabar", signedIn);
   const existing = activeByEvent(mine.data?.bookings ?? [], Date.now()).get(id);
   const events = useApi(listEvents, "Jadwal mabar");
+  useScheduleUpdates(events.refresh);
   const links = useApi(getAppLinks, "Tautan klub");
   const profile = useApi(getMyProfile, "Profil kamu", signedIn);
   const event = events.data?.events.find((e) => e.id === id);

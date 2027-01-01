@@ -5,6 +5,10 @@ import { keyFetch, newtonDbConfig } from "./newton-db";
 
 export function newtonAdmin() {
   const { url, environment } = newtonDbConfig();
+  // Preview deployments must never obtain the live service client.
+  if (environment === "production" && process.env["VERCEL_ENV"] && process.env["VERCEL_ENV"] !== "production") {
+    throw new Error("Production service client is disabled outside production deployment");
+  }
   const keyName = environment === "production" ? "NEWTON_SUPABASE_SERVICE_ROLE_KEY" : "NEWTON_STAGING_SUPABASE_SERVICE_ROLE_KEY";
   const key = process.env[keyName];
   if (!key) throw new Error(`${keyName} belum diatur`);

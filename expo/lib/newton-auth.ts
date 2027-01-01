@@ -58,6 +58,14 @@ export function watchPlayerUpdates(userId: string, refresh: () => void) {
   };
 }
 
+export function watchScheduleUpdates(refresh: () => void) {
+  if (!client) return;
+  const channel = client.channel("schedule-updates-" + ++channelId)
+    .on("postgres_changes", {event:"UPDATE",schema:"public",table:"newton_schedule_signal"}, refresh)
+    .subscribe(status => { if(status==="SUBSCRIBED") refresh(); });
+  return () => { void client.removeChannel(channel); };
+}
+
 export async function getAccessToken(): Promise<string | null> {
   if (!auth) return null;
   const { data } = await auth.getSession();

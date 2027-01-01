@@ -230,6 +230,8 @@ export type GoPayExceptionRow = {
   refund_reference: string | null; refund_note: string | null; refunded_at: string | null; refunded_by: string | null;
 };
 type NewtonTables = {
+  newton_xendit_callback_reviews: Table<{id:string;booking_id:string;received_amount:number;reason:string;received_at:string}, never, never>;
+  newton_schedule_signal: Table<{id:boolean;revision:string}, never, never>;
   newton_bridge_signals: Table<{id:string;device_id:string;event_key:string;gross_idr:number;notice_at:string;received_at:string},never,never>;
   newton_gopay_receipts: Table<{booking_id:string;transaction_id:string;gross_idr:number;merchant_time:string;reviewed_by:string;reviewed_at:string}, never, never>;
   newton_gopay_exceptions: Table<GoPayExceptionRow, never, never>;

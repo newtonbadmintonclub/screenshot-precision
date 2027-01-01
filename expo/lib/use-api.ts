@@ -49,5 +49,7 @@ export function useApi<T>(load: () => Promise<T>, what: string, enabled = true) 
     }, [enabled, run]),
   );
 
-  return { ...state, refresh: () => run(true), retry: () => run(false) };
+  const refresh = useCallback(() => run(true), [run]);
+  const retry = useCallback(() => run(false), [run]);
+  return { ...state, refresh, retry };
 }

@@ -76,6 +76,7 @@ function PaymentWorkspace({staging,canManageDevices}:{staging:boolean;canManageD
     {tab==="verification"&&<BookingPanel key={"verification-"+(target?.value??"all")} scope="verification" {...(target?{initialTarget:target}:{})}/>}
     {tab==="reconciliation"&&<>
       <PaymentLedger kind="exceptions" onOpen={id=>navigate("reconciliation",{kind:"id",value:id})}/>
+      <LegacyXenditReviews onOpen={id=>navigate("reconciliation",{kind:"id",value:id})}/>
       <BookingPanel key={"reconciliation-"+(target?.value??"all")} scope="reconciliation" {...(target?{initialTarget:target}:{})}/>
     </>}
     {tab==="refund"&&<>
@@ -87,6 +88,39 @@ function PaymentWorkspace({staging,canManageDevices}:{staging:boolean;canManageD
       <BookingPanel scope="paid"/>
     </>}
   </div>;
+}
+
+const XENDIT_REASONS: Record<string,string> = {
+  amount_mismatch:"Nominal tidak sesuai", schedule_closed:"Jadwal telah ditutup",
+  booking_cancelled:"Booking dibatalkan", payment_expired:"Pembayaran kedaluwarsa",
+  invalid_booking_state:"Status booking tidak memenuhi syarat",
+};
+function LegacyXenditReviews({onOpen}:{onOpen:(id:string)=>void}) {
+  const reviews=useQuery({
+    queryKey:["admin-payment-center","legacy-xendit-reviews"],
+    queryFn:async()=>{
+      const {data,error}=await supabase.from("newton_xendit_callback_reviews")
+        .select("id,booking_id,received_amount,reason,received_at").order("received_at",{ascending:false}).limit(50);
+      if(error)throw error;
+      return data??[];
+    },
+    refetchInterval:30_000,
+  });
+  return <Card className="rounded-2xl border-slate-200 shadow-sm">
+    <CardHeader><CardTitle className="text-base">Pemeriksaan callback Xendit lama</CardTitle>
+      <p className="text-sm text-slate-600">Riwayat pengecualian (50 terbaru). Periksa transaksi dan refund yang sudah tercatat; tidak ada konfirmasi atau pengembalian dana otomatis.</p>
+    </CardHeader>
+    <CardContent className="space-y-2">
+      {reviews.isLoading?<p role="status" className="text-sm">Memuat pemeriksaan…</p>:reviews.isError?
+        <p role="alert" className="text-sm text-amber-800">Data pemeriksaan belum dapat dimuat. Coba lagi setelah migrasi tersedia.</p>:
+        reviews.data?.length===0?<p className="text-sm text-slate-600">Belum ada pengecualian callback.</p>:
+        reviews.data?.map(row=><div key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3">
+          <div><p className="font-semibold text-sm">{XENDIT_REASONS[row.reason]??"Perlu pemeriksaan"} · {formatAmount(row.received_amount)}</p>
+          <p className="text-xs text-slate-600">{formatDate(row.received_at)}</p></div>
+          <Button size="sm" variant="outline" onClick={()=>onOpen(row.booking_id)}>Lihat booking</Button>
+        </div>)}
+    </CardContent>
+  </Card>;
 }
 
 type LedgerRow = {booking_id:string;transaction_id:string;gross_idr:number;merchant_time:string;status?:string;category?:string;refund_reference?:string|null};
