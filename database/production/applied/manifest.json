@@ -1,0 +1,269 @@
+{
+  "format_version": 1,
+  "verified_date_wib": "2027-01-03",
+  "project_ref": "urijsqkxagpmxxmfhwcv",
+  "main_baseline_commit": "6a6d7a4c1ad7e2896a6b3d80521aab6533a4ee73",
+  "archive_policy": "Historical production execution evidence; never put in automated migration directory or replay. No secrets fetched from Vault, no production writes.",
+  "production_history_count": 36,
+  "archived_sql_count": 5,
+  "metadata_only_count": 31,
+  "applied_sql": [
+    {
+      "version": "20270101014504",
+      "name": "adm_03c4_schedule_lifecycle_candidate",
+      "path": "database/production/applied/20270101014504_adm_03c4_schedule_lifecycle_candidate.sql",
+      "statement_count": 1,
+      "utf8_bytes": 27229,
+      "sha256": "fee077d52c3121acb9ccc02f03a35bdb8502deee7df138c03d4a72fe21d61fda",
+      "source_candidate": {
+        "commit": "8b0e8cb1ce0a1033df1fc88a9ed360d22f8cf85b",
+        "path": "database/production/adm_03c4_schedule_lifecycle_candidate.sql",
+        "git_blob_sha": "a380a832d78e72bfef22ffef0d8b88063158e0d7"
+      },
+      "difference_from_candidate": "Added SET LOCAL statement_timeout = '60s'; plus terminal newline normalization only."
+    },
+    {
+      "version": "20270101014527",
+      "name": "adm_03c6_public_quota_privacy_candidate",
+      "path": "database/production/applied/20270101014527_adm_03c6_public_quota_privacy_candidate.sql",
+      "statement_count": 1,
+      "utf8_bytes": 4264,
+      "sha256": "805fe9bc024423b6530efd678314338fd982f7df4c05a07e6cc8839e92e8c507",
+      "source_candidate": {
+        "commit": "8b0e8cb1ce0a1033df1fc88a9ed360d22f8cf85b",
+        "path": "database/production/adm_03c6_public_quota_privacy_candidate.sql",
+        "git_blob_sha": "31d72c65e7c14fd9f5aff1a43268df4e438741d3"
+      },
+      "difference_from_candidate": "Added SET LOCAL statement_timeout = '60s'; plus terminal newline normalization only."
+    },
+    {
+      "version": "20270101014547",
+      "name": "adm_03c_rbac_candidate",
+      "path": "database/production/applied/20270101014547_adm_03c_rbac_candidate.sql",
+      "statement_count": 1,
+      "utf8_bytes": 59344,
+      "sha256": "fa05dd07ca1e920ba44148e4b533740fb1b71faec45e966cade3bec5dbaab39f",
+      "source_candidate": {
+        "commit": "8b0e8cb1ce0a1033df1fc88a9ed360d22f8cf85b",
+        "path": "database/production/adm_03c_rbac_candidate.sql",
+        "git_blob_sha": "9025137314b7c7b4b2a6279db1db09e51f5139f5"
+      },
+      "difference_from_candidate": "Added SET LOCAL statement_timeout = '60s'; plus terminal newline normalization only."
+    },
+    {
+      "version": "20270101014615",
+      "name": "adm_03d5_compatibility_security_candidate",
+      "path": "database/production/applied/20270101014615_adm_03d5_compatibility_security_candidate.sql",
+      "statement_count": 1,
+      "utf8_bytes": 5873,
+      "sha256": "3199a7e11b9137af120dc3e4fb8e52d1987c58fc96b922c76f3ca5d7fcbfc163",
+      "source_candidate": {
+        "commit": "8b0e8cb1ce0a1033df1fc88a9ed360d22f8cf85b",
+        "path": "database/production/adm_03d5_compatibility_security_candidate.sql",
+        "git_blob_sha": "350bd42919f05c20f0d9cd4d9e73af6ee03df0da"
+      },
+      "difference_from_candidate": "Wrapped approved body in BEGIN/COMMIT with lock_timeout 5s and statement_timeout 60s; whitespace only outside body."
+    },
+    {
+      "version": "20270102162859",
+      "name": "adm_03d10_1_rpc_private_security_closure",
+      "path": "database/production/applied/20270102162859_adm_03d10_1_rpc_private_security_closure.sql",
+      "statement_count": 1,
+      "utf8_bytes": 5560,
+      "sha256": "72403084a074e67821ad80f9b82b67f93a983b4518e6139cf1c4483bc8aa8633",
+      "source_candidate": {
+        "commit": "7dcd3c76ee8c57688c6478c606aea9b591da169b",
+        "path": "database/production/adm_03d10_1_rpc_private_candidate.sql",
+        "git_blob_sha": "d3b0d2a1ded6aa358fb932552d96dfb59b5b0d61"
+      },
+      "difference_from_candidate": "Exact byte-for-byte match."
+    }
+  ],
+  "complete_production_history": [
+    {
+      "version": "20261121195130",
+      "name": "create_ai_sync_tables",
+      "archive_path": null
+    },
+    {
+      "version": "20261121200153",
+      "name": "create_ai_agent_setup_tables",
+      "archive_path": null
+    },
+    {
+      "version": "20261125150801",
+      "name": "admin_booking_review_workflow",
+      "archive_path": null
+    },
+    {
+      "version": "20261125151616",
+      "name": "booking_transfer_proof_upload",
+      "archive_path": null
+    },
+    {
+      "version": "20261125152512",
+      "name": "waitlist_automation",
+      "archive_path": null
+    },
+    {
+      "version": "20261125152823",
+      "name": "harden_waitlist_offer_acceptance",
+      "archive_path": null
+    },
+    {
+      "version": "20261125152858",
+      "name": "restrict_waitlist_internal_functions",
+      "archive_path": null
+    },
+    {
+      "version": "20261125153133",
+      "name": "schedule_waitlist_expiry",
+      "archive_path": null
+    },
+    {
+      "version": "20261125153234",
+      "name": "preserve_waitlist_queue_order",
+      "archive_path": null
+    },
+    {
+      "version": "20261125154402",
+      "name": "refund_management_and_cancellation_workflow",
+      "archive_path": null
+    },
+    {
+      "version": "20261125154702",
+      "name": "refund_indexes_and_rls_policy",
+      "archive_path": null
+    },
+    {
+      "version": "20261125154912",
+      "name": "harden_refund_admin_function_search_path",
+      "archive_path": null
+    },
+    {
+      "version": "20261125163830",
+      "name": "admin_delete_events_without_bookings",
+      "archive_path": null
+    },
+    {
+      "version": "20261125173615",
+      "name": "event_feature_images_storage",
+      "archive_path": null
+    },
+    {
+      "version": "20261126175734",
+      "name": "create_admin_inventory",
+      "archive_path": null
+    },
+    {
+      "version": "20261126202223",
+      "name": "inventory_fixed_assets",
+      "archive_path": null
+    },
+    {
+      "version": "20261126204258",
+      "name": "inventory_asset_disposal",
+      "archive_path": null
+    },
+    {
+      "version": "20261126221136",
+      "name": "admin_finance_expenses",
+      "archive_path": null
+    },
+    {
+      "version": "20261126222041",
+      "name": "finance_order_payment_and_refund_reconciliation",
+      "archive_path": null
+    },
+    {
+      "version": "20261203132101",
+      "name": "mabar_attendance_match_schedule",
+      "archive_path": null
+    },
+    {
+      "version": "20261203132144",
+      "name": "mabar_attendance_confirmed_booking_guard",
+      "archive_path": null
+    },
+    {
+      "version": "20261204163152",
+      "name": "social_media_phase_1_foundation",
+      "archive_path": null
+    },
+    {
+      "version": "20261204180550",
+      "name": "social_media_phase_3_scheduler_queue",
+      "archive_path": null
+    },
+    {
+      "version": "20261204180805",
+      "name": "social_media_scheduler_claim_permission_fix",
+      "archive_path": null
+    },
+    {
+      "version": "20261204185501",
+      "name": "social_oauth_state_and_token_lifecycle",
+      "archive_path": null
+    },
+    {
+      "version": "20261229210217",
+      "name": "mobile_player_activity",
+      "archive_path": null
+    },
+    {
+      "version": "20261229210219",
+      "name": "mobile_player_photo",
+      "archive_path": null
+    },
+    {
+      "version": "20261229210221",
+      "name": "mobile_match_results",
+      "archive_path": null
+    },
+    {
+      "version": "20261229210231",
+      "name": "mobile_push",
+      "archive_path": null
+    },
+    {
+      "version": "20261230012919",
+      "name": "newton_gopay_production_rollout_disabled",
+      "archive_path": null
+    },
+    {
+      "version": "20261230014029",
+      "name": "newton_mabar_confirmation",
+      "archive_path": null
+    },
+    {
+      "version": "20270101014504",
+      "name": "adm_03c4_schedule_lifecycle_candidate",
+      "archive_path": "database/production/applied/20270101014504_adm_03c4_schedule_lifecycle_candidate.sql"
+    },
+    {
+      "version": "20270101014527",
+      "name": "adm_03c6_public_quota_privacy_candidate",
+      "archive_path": "database/production/applied/20270101014527_adm_03c6_public_quota_privacy_candidate.sql"
+    },
+    {
+      "version": "20270101014547",
+      "name": "adm_03c_rbac_candidate",
+      "archive_path": "database/production/applied/20270101014547_adm_03c_rbac_candidate.sql"
+    },
+    {
+      "version": "20270101014615",
+      "name": "adm_03d5_compatibility_security_candidate",
+      "archive_path": "database/production/applied/20270101014615_adm_03d5_compatibility_security_candidate.sql"
+    },
+    {
+      "version": "20270102162859",
+      "name": "adm_03d10_1_rpc_private_security_closure",
+      "archive_path": "database/production/applied/20270102162859_adm_03d10_1_rpc_private_security_closure.sql"
+    }
+  ],
+  "manual_rollback": {
+    "path": "database/production/rollback/20270102162859_adm_03d10_1_rpc_private_security_closure_rollback.sql",
+    "source_commit": "7dcd3c76ee8c57688c6478c606aea9b591da169b",
+    "status": "Candidate tested in staging with 23 functions; not applied to production. Separate explicit approval required."
+  }
+}
