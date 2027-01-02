@@ -4,7 +4,8 @@
     "deploymentEnabled": {
       "feat/mobile-app-development": false,
       "feat/adm-03d5-security-hardening": false,
-      "feat/adm-03d10-3-sql-sync": false
+      "feat/adm-03d10-3-sql-sync": false,
+      "feat/adm-03d10-4-social-oauth-sync": false
     }
   }
 }
