@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+import { hasServiceBearer } from "../_shared/social-worker-auth.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -288,8 +289,7 @@ Deno.serve(async (req) => {
       return respond({ authorization_url: await start(body.platform, user.id) });
     }
     if (body.action === "refresh-due") {
-      const bearer = req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
-      if (!bearer || bearer !== SERVICE_KEY) return respond({ error: "Unauthorized" }, 401);
+      if (!hasServiceBearer(req.headers.get("authorization"), SERVICE_KEY)) return respond({ error: "Unauthorized" }, 401);
       const results = await refreshDue();
       return respond({ success: true, checked: results.length, results });
     }
